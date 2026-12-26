@@ -26,12 +26,12 @@ function mine() {
 export function tick(dt) {
   if (!N.on) return; hb += dt; if (hb > 20) { hb = 0; raw('heartbeat', {}); } room += dt; if (room > 40) { room = 0; rpc('tl_room', { p_code: cloud.code, p_room: R.code }).then(r => { if (r?.ok) { if (R.host !== r.host) R.host = r.host; } else if (r && N.on) { on.kick?.(r.why); leave(); } }).catch(() => {}); }
   sendT += dt; if (R.state === 'on' && sendT > .33) { const o = mine(), k = [o.z, o.p, o.f, o.m, o.r, o.n, Object.values(o.w).join(), o.g].join('|'); if (k !== lastKey || sendT > (o.p === 'fight' ? .9 : 2)) { lastKey = k; sendT = 0; send('st', o); } }
-  let z = [], pw = 0; for (const [i, p] of R.peers) { p.age += dt; p.say && (p.sayT -= dt) <= 0 && (p.say = ''); if (p.age > 10) { R.peers.delete(i); on.peer?.(p, false); continue; } z = z.concat(p.q || []); pw = Math.max(pw, p.pw); const e = 1 - Math.exp(-dt * 5); p.hx += (p.x - p.hx) * e; p.hy += (p.y - p.hy) * e; p.tt += dt; }
+  let z = [], pw = 0; for (const [i, p] of R.peers) { p.age += dt; p.say && (p.sayT -= dt) <= 0 && (p.say = ''); if (p.age > 10) { R.peers.delete(i); N.mates = R.peers.size; on.peer?.(p, false); continue; } z = z.concat(p.q || []); pw = Math.max(pw, p.pw); const e = 1 - Math.exp(-dt * 5); p.hx += (p.x - p.hx) * e; p.hy += (p.y - p.hy) * e; p.tt += dt; }
   N.zones = z; N.power = pw; N.mates = R.peers.size; tradeTick(dt);
 }
-function peer(i) { if (typeof i !== 'string' || i.length > 40 || i === R.pid) return null; let p = R.peers.get(i); if (!p) { if (R.peers.size >= 3) return null; p = { i, n: 'เพื่อน', z: '', p: '', x: 0, y: 0, hx: 300, hy: 0, r: 'bamboo', w: {}, l: 1, pw: 1, age: 0, tt: 0, q: null, say: '', sayT: 0, fresh: true, aidT: 0 }; R.peers.set(i, p); lastKey = ''; } p.age = 0; return p; }
+function peer(i) { if (typeof i !== 'string' || i.length > 40 || i === R.pid) return null; let p = R.peers.get(i); if (!p) { if (R.peers.size >= 3) return null; p = { i, n: 'เพื่อน', z: '', p: '', x: 0, y: 0, hx: 300, hy: 0, r: 'bamboo', w: {}, l: 1, pw: 1, age: 0, tt: 0, q: null, say: '', sayT: 0, fresh: true, aidT: 0 }; R.peers.set(i, p); lastKey = ''; N.mates = R.peers.size; } p.age = 0; return p; }
 function take(ev, o) {
-  if (ev === 'bye') { const p = R.peers.get(o.i); if (p) { R.peers.delete(o.i); on.peer?.(p, false); } return; } const p = peer(o.i); if (!p) return;
+  if (ev === 'bye') { const p = R.peers.get(o.i); if (p) { R.peers.delete(o.i); N.mates = R.peers.size; on.peer?.(p, false); } return; } const p = peer(o.i); if (!p) return;
   if (ev === 'hi') { lastKey = ''; return; }
   if (ev === 'st') {
     p.n = str(o.n, 24) || 'เพื่อน'; const nz = ZONE[o.z] ? o.z : ''; if (nz !== p.z) { p.hx = num(o.x, -50, 1300); p.hy = num(o.y, -60, 1500); } p.z = nz; p.p = str(o.p, 8); p.x = num(o.x, -50, 1300); p.y = num(o.y, -60, 1500); p.r = RODS.some(r => r.id === o.r) ? o.r : 'bamboo'; p.l = Math.floor(num(o.l, 1, 60, 1)); p.pw = num(o.pw, 1, 140, 1);
