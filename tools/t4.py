@@ -1,0 +1,16 @@
+from playwright.sync_api import sync_playwright
+import time,json
+MOCK="""window.__db=JSON.parse(localStorage.getItem('mockdb')||'{}');window.claude={use:async n=>n==='user'?{id:async()=>'u1'}:n==='db'?{doc:p=>({get:async()=>({exists:p in __db,data:()=>__db[p],metadata:{fromCache:false}}),set:async v=>{__db[p]=v;localStorage.setItem('mockdb',JSON.stringify(__db))}})}:null}"""
+with sync_playwright() as p:
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':844,'height':350},has_touch=True,is_mobile=True); c.add_init_script(MOCK); pg=c.new_page(); er=[]; pg.on('pageerror',lambda e:er.append(str(e))); pg.route('**/fonts.g*',lambda r:r.abort())
+    U='http://localhost:8123/index.html#dev'; pg.goto(U); time.sleep(3.5); print('cloud',pg.inner_text('#cloud'))
+    # soak: 40 นาทีจำลองต่อกรณี พร้อมบอตเล่น
+    r=pg.evaluate("""()=>{const out={};dev.S.mute=true;for(const z of ['pond','reef'])for(const [nm,m] of [['day',700],['twilight',1050],['night',1300]])for(const lv of (z==='pond'?[0,1]:[2,3])){dev.setState({v:1,t:1,coins:0,day:1,min:m,gear:{rod:lv,reel:lv,line:lv,sonar:lv,box:4},baits:{glow:9999,lure:9999,star:9999,shrimp:9999},bait:z==='pond'?(lv?'shrimp':'worm'):(nm==='night'?'glow':lv>2?'lure':'shrimp'),zones:['pond','reef'],depth:z==='pond'?(lv?9:3):(lv>2?24:14)});dev.sail(z);const F=dev.F,c={},pop={};let lost0=dev.S.st.lost,coins=0;for(let i=0;i<60*60*20;i++){dev.S.min=m;if(F.phase==='idle'){dev.press()}else if(F.phase==='charge'&&F.power>.3+Math.random()*.6)dev.release();else if(F.phase==='wait'){if(F.suitor?.mode==='bite'&&F.suitor.tm<F.suitor.s.bite.win-.3){dev.press()}else dev.release()}else if(F.phase==='fight'){const f=F.fight,w=f.T<72&&!((f.mode==='tell'||f.mode==='burst')&&f.load>.45)||f.T<24;w?dev.press():dev.release()}else if(F.phase==='card'){const f=dev.FISH_BY_ID[F.caught.id];c[f.id]=(c[f.id]||0)+1;coins+=f.price*F.caught.s**1.7;dev.release();F.phase='idle';F.caught=null}
+      dev.step(1/60);if(i%600===0)for(const f of F.fish)pop[f.s.id]=(pop[f.s.id]||0)+1;for(const f of F.fish)if(!isFinite(f.x+f.y))throw new Error('nan '+f.s.id)}
+      const tot=Object.values(pop).reduce((a,b)=>a+b,0);out[z+' '+nm+' Lv'+(lv+1)]={perMin:Math.round(Object.values(c).reduce((a,b)=>a+b,0)/2)/10,coinMin:Math.round(coins/20),lost:dev.S.st.lost,caught:c,pop:Object.fromEntries(Object.entries(pop).map(([k,v])=>[k,Math.round(v/tot*100)]))}}
+      return out}""")
+    for k,v in r.items(): print(k,json.dumps(v))
+    pg.evaluate("(()=>{dev.setState({v:1,coins:777,day:4,min:600,gear:{rod:2},box:[{id:'glass',s:1.1}],dex:{glass:{n:2,s:1.2}},zones:['pond']});document.getElementById('modal').hidden=true;dev.home()})()"); time.sleep(1)
+    print('cloud saved', 'mock', pg.evaluate("Object.keys(__db)")); pg.evaluate("localStorage.removeItem('tidelight.save')"); 
+    pg.evaluate("window.addEventListener('visibilitychange',e=>e.stopImmediatePropagation(),true)"); pg.goto('about:blank'); pg.goto(U); time.sleep(3.5); print('after local wipe -> coins',pg.evaluate("[dev.S.coins,dev.S.gear.rod,dev.S.box.length]"), pg.inner_text('#go'))
+    pg.evaluate("dev.setState({v:1,coins:'<img>',gear:{rod:99},box:[{id:'xx'}],quests:[{type:'count',text:'x',bait:['worm',1]}]})"); print('bad save ->',pg.evaluate("[dev.S.coins,dev.S.gear.rod,dev.S.box.length]")); print('errors',sorted(set(er))); b.close()

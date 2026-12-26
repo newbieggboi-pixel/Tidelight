@@ -1,5 +1,5 @@
 # แกะชิ้นส่วนจากภาพอ้างอิงของเจ้าของเกม -> แผ่นชิ้นส่วน 48x44 ต่อช่อง | ช่องอัลฟา: 255 ปกติ, 254 = สีหลัก (ย้อมได้), 253 = ผิว (ย้อมตามสีผิว)
-import json,struct,zlib,colorsys,pickle,os; from ds import *
+import json,struct,zlib,colorsys,pickle,os,fix; from ds import *
 CW,CH=48,52; OUT=np.array([26,16,51]); lum=lambda p:p[...,0]*.3+p[...,1]*.59+p[...,2]*.11
 def hsv(p): return np.array([colorsys.rgb_to_hsv(*(q/255.)) for q in p.reshape(-1,3)]).reshape(p.shape)
 def nb(m): q=np.pad(m,1); return q[:-2,1:-1],q[2:,1:-1],q[1:-1,:-2],q[1:-1,2:]
@@ -31,10 +31,10 @@ if __name__=='__main__':
     H=cells('head.png'); C=cells('cloth.png'); P=4.75; at=[]; N=[]
     def add(k,o): N.append(k); at.append(o)
     # ---- ผม: ช่องหน้า (สีครีม) ทะลุ หูเป็นสีผิว
-    HX={11:3.2,13:3,19:0,22:-3.5,4:0,12:0}; HY={8:2,9:1,10:0,11:2,12:-2,13:-3,14:2,15:-2,16:1,17:1,18:0,19:-5,20:-7,22:1,23:4}
+    KX={11:1.13,13:1.2,19:1.14,22:1.1,4:1.04}; HX={11:2.4,13:2.6,19:0,22:-1.5,4:0,12:0}; HY={8:2,9:1,10:0,11:2,12:-2,13:-3,14:2,15:-2,16:1,17:1,18:0,19:-5,20:-7,22:1,23:4}
     for r in(2,3,4):
         for q in range(8):
-            i=(r-2)*8+q; im,sol,raw,_=H[r][q]; o=down(im,sol,round(sol.shape[1]/P),round(sol.shape[0]/P)); p=o[...,:3].astype(float); hv=hsv(p); a=o[...,3]>0
+            i=(r-2)*8+q; im,sol,raw,_=H[r][q]; o=down(im,sol,round(sol.shape[1]/P*KX.get(i,1)),round(sol.shape[0]/P)); p=o[...,:3].astype(float); hv=hsv(p); a=o[...,3]>0
             cream=a&(p[...,0]>243)&(p[...,1]>232)&(p[...,2]>205)&(p[...,2]<240); f=cream.astype(np.uint8); n,l,s,_c=cv2.connectedComponentsWithStats(f,connectivity=4)
             for j in range(1,n):
                 if (s[j][4]>25 or r!=2) and i!=15: o[l==j]=0
@@ -57,8 +57,8 @@ if __name__=='__main__':
         if q==4: p=o[...,:3].astype(int); o[(o[...,3]>0)&(p[...,0]<175)&(p[...,0]-p[...,2]>45)]=0       # ฮู้ด: เจาะช่องหน้า
         add(f'hat{q}',put(o,24+HT[q][0],4+HT[q][1]))
     for q in range(8):
-        im,sol,_,_c=H[6][q]; k=(5.4,7.6,P,6.2,7,6.2,5,6.4)[q]; o=clean(down(im,sol,round(sol.shape[1]/k),round(sol.shape[0]/k))); add(f'acc{q}',put(o,*((24,6),(36,12),(24,12),(35,14),(33,8),(24,8),(25,9),(37,12))[q]))
-    for q in range(8): im,sol,_,_c=H[7][q]; o=clean(down(im,sol,round(sol.shape[1]/5.2),round(sol.shape[0]/5.2))); add(f'eye{q}',put(o,24+(0,0,0,1.5,2.5,0,0,0)[q],(27,28,25,25,19,28,27,26)[q]))
+        im,sol,_,_c=H[6][q]; k=(5.4,8,P,6.6,7.4,6.2,4.6,6.6)[q]; o=clean(down(im,sol,round(sol.shape[1]/k*(1.24 if q==2 else 1.12 if q==6 else 1)),round(sol.shape[0]/k))); add(f'acc{q}',fix.acc(q,put(o,*((24,8),(33,13),(24,11),(32,16),(31,8),(24,8),(29,8),(33,13))[q])))
+    for q in range(8): im,sol,_,_c=H[7][q]; k=4.7 if q==3 else 5.2; o=clean(down(im,sol,round(sol.shape[1]/k),round(sol.shape[0]/k))); add(f'eye{q}',put(o,24+(0,0,0,-1,2.5,0,0,0)[q],(27,28,25,24,19,28,27,26)[q]))
     # ---- เสื้อผ้า: y ในช่องนับจากคอ (แถว 2 = คอเสื้อ)
     for r in(0,1):
         for q in range(8): im,sol,_,_c=C[r][q]; h=(19,21)[r]; o=main(clean(down(im,sol,max(20,round(sol.shape[1]*(.2 if r or q==7 else .195))),h)),keep=(r,q) in((0,7),(0,4))); add(f'top{r*8+q}',put(o,23.6,2-(2 if (r,q) in((1,2),(1,4)) else 0)))
@@ -69,6 +69,9 @@ if __name__=='__main__':
     # เส้นขอบที่ไม่ได้ติดกับเนื้อผม (กรอบคาง) ไม่เอา
     for i in range(24):
         o=at[N.index(f'hair{i}')]; a=o[...,3]>0; dk=a&(lum(o[...,:3].astype(float))<44); lt=(a&~dk&(o[...,3]!=253)).astype(np.uint8); near=cv2.dilate(lt,np.ones((3,3),np.uint8))>0; o[dk&~near]=0
+    for i,n in enumerate(N):
+        if n[:4]=='hair': at[i]=fix.hair(int(n[4:]),at[i])
+        elif n[:3] in('top','bot','ful'): at[i]=fix.cloth(n,at[i])
     # ชุดหายากจากพ่อค้าลึกลับ: คลุมดารา (ดำเขียวเรืองแสง) และกัปตันหลวง (แดงทอง)
     def tint(o,R_,sel=254): o=o.copy(); m=o[...,3]==sel; l=lum(o[...,:3].astype(float)); lo,hi=np.percentile(l[m],[8,94]); t=np.clip((l-lo)/(hi-lo+1e-6),0,1)*3; R_=np.array(R_,float); i=np.minimum(t.astype(int),2); f=(t-i)[...,None]; o[m,:3]=(R_[i]*(1-f)+R_[i+1]*f)[m].astype(np.uint8); return o
     v=tint(at[N.index('full6')],[[8,20,34],[14,44,62],[24,86,98],[70,220,200]]); p=v[...,:3].astype(int); g=(v[...,3]==255)&(p[...,0]>190)&(p[...,2]<140); v[g,:3]=[160,255,236]; v[v[...,3]==254,3]=255; add('full8',v)

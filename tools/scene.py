@@ -1,5 +1,5 @@
 import sys,json; from px import *; from PIL import Image; from scipy.spatial import cKDTree
-pi=np.pi; A='../public/assets/'; rg=np.random.default_rng(3)
+pi=np.pi; A='../game/assets/'; rg=np.random.default_rng(3)
 def save(im,name,col=0):
     a=Image.fromarray(im.rgba()) if isinstance(im,Img) else Image.fromarray(im)
     if col: a=a.quantize(col,method=Image.Quantize.FASTOCTREE,dither=0)

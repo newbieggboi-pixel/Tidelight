@@ -62,6 +62,7 @@ def stall(a0,Q,w=92):
     shade(a0-6,a0+w+6,Q); L=Img(W,H); L.poly([(a0+4,Q-52),(a0+w-4,Q-52),(a0+w-4,Q),(a0+4,Q)],lambda a,b:ramp(WD,.35-.15*((a%7)<1),a,b)); [L.tube([(a,Q-56),(a,Q)],lambda s:2,sw(WD,.65,0)) for a in(a0+3,a0+w-3)]; L.poly([(a0,Q-22),(a0+w,Q-22),(a0+w-3,Q),(a0+3,Q)],lambda a,b:ramp(WD,.75-.25*(((b-Q+22)%7)<1),a,b)); L.poly([(a0+3,Q-29),(a0+w-3,Q-29),(a0+w,Q-21),(a0,Q-21)],lambda a,b:ramp(R('#8fd0e6 #d8f6ff #ffffff'),.6+.5*(vnoise(W,H,3,4,2)-.5),a,b,.5))
     for k,p in enumerate((RD,TE,OR,BL,YE)): a=a0+13+k*16; L.ell(a,Q-28,6,3.2,p); L.poly([(a-5,Q-28),(a-9,Q-31),(a-9,Q-25)],p[2]); L.dot(a+3,Q-29,'#10121f')
     aw=lambda S_,T,a,b:np.where((((S_*8)%2)<1)[...,None],ramp(R('#9ab0cc #e2ebf0 #ffffff'),.95-.45*T,a,b,.3),ramp(RD,.85-.4*T,a,b,.3)); L.patch([(a0+4,Q-68),(a0+w-4,Q-68)],[(a0-8,Q-44),(a0+w+8,Q-44)],aw,scal=.12,nr=16); L.outline(.3); im.over(L); [(im.ell(a,Q-39,3,3.6,R('#e8862a #ffd45a #fff6c0')),li.ell(a,Q-39,4,4.6,hx('#ffe08a')),li.ell(a,Q-37,15,15,hx('#ff9d3a'),a=.2)) for a in(a0+16,a0+46,a0+76)]
+_b=im.rgba().copy()
 stall(252,F_)
 def board(a0,Q): 
     shade(a0-6,a0+50,Q,5); L=Img(W,H); [L.tube([(a,Q-46),(a,Q)],lambda s:2,sw(WD,.6,0)) for a in(a0,a0+44)]; L.poly([(a0-3,Q-48),(a0+47,Q-48),(a0+47,Q-14),(a0-3,Q-14)],lambda a,b:ramp(WD,.6-.2*(((b-Q)%8)<1),a,b)); L.poly([(a0-9,Q-47),(a0+22,Q-62),(a0+53,Q-47)],lambda a,b:ramp(GR,.75-.2*((b%4)<1),a,b)); [(L.poly([(a,b),(a+c,b+1),(a+c,b+d),(a,b+d)],PL[3]),[L.fill((y==b+3+k*3)&(x>a+1)&(x<a+c-2),PL[0]) for k in range(int(d/4))],L.dot(a+c//2,b,'#dd4a43')) for a,b,c,d in((a0+2,Q-44,11,14),(a0+17,Q-43,12,11),(a0+32,Q-44,11,15),(a0+6,Q-28,13,11),(a0+24,Q-29,11,12))]; L.outline(.3); im.over(L)
@@ -73,6 +74,7 @@ def rx(L):
     aw=lambda S_,T,a,b:np.where((((S_*7)%2)<1)[...,None],ramp(CR,.95-.4*T,a,b,.3),ramp(RB[1:4],.85-.45*T,a,b,.3)); L.poly([(380,F_-33),(429,F_-33),(429,F_-13),(380,F_-13)],lambda a,b:ramp(R('#3b1f5c #54307c #7a4aa0'),.7-.3*((a%9)<1),a,b)); [gem(L,388+k*16,F_-20,5.6) for k in range(3)]; L.poly([(377,F_-14),(431,F_-14),(431,F_-9),(377,F_-9)],WD[3]); L.patch([(376,F_-50),(456,F_-50)],[(369,F_-34),(463,F_-34)],aw,scal=.14,nr=14); gem(L,416,F_-82,17)
 house(374,F_,84,48,CR,VI,26,ov=6,win=(),door=68,plank=0,extra=rx); gem(li,416,F_-82,17); glow(416,F_-80,38,.12,'#ff6b8a'); li.fill((x>=380)&(x<428)&(y>=F_-32)&(y<F_-14),hx('#ff9ab8'),.35)
 for a,Y,p in((234,F_+2,WD),(243,F_+3,WD),(356,F_+2,BL),(622,B_+36,WD),(860,QR-4,WD),(872,QR-3,BL),(110,QE-8,WD)): L=Img(W,H); L.fill((np.abs(x-a)<6)&(y>Y-15)&(y<=Y),ramp(p,.75-(x-a+6)*.04-.3*((y-Y+15)%6==1),x,y)); L.outline(.3); im.over(L)
+_m=(np.abs(im.rgba().astype(int)-_b.astype(int)).sum(2)>0)&(np.arange(H)[:,None]<F_-8)       # ร้านแถวหน้า ใช้บังคนที่เดินถนนแถวหลัง
 # แปลงดอกไม้ข้างถนนกลาง และม้านั่ง
 for a,b in((558,300),(570,342)): im.ell(a,b,15,5.5,WD[1]); [im.ell(a-11+k*3.7,b-2-(k%2)*2,2.4,2.4,(PK,YE,RD,GR,PK)[(k+a)%5]) for k in range(7)]
 def bench(a,b): L=Img(W,H); [L.tube([(a+q,b-5),(a+q,b)],lambda s:1.1,ST[1]) for q in(2,20)]; L.poly([(a,b-7),(a+22,b-7),(a+23,b-3),(a-1,b-3)],lambda p,q:ramp(WD,.8-.3*((q%3)<1),p,q)); L.poly([(a,b-15),(a+22,b-15),(a+22,b-9),(a,b-9)],lambda p,q:ramp(WD,.7-.3*((q%3)<1),p,q)); L.outline(.3); im.over(L)
@@ -86,3 +88,6 @@ L.poly([(p0+14,e0),(p1-14,e0),(p1+6,e1),(p0-6,e1)],lambda a,b:ramp(WD,.78+(vnois
 for a in range(p0+4,p1+4,24): im.fill((np.abs(np.hypot((x-a)/6.5,(y-476)/2.2)-1)<.3),hx('#d8fff4'),.7)
 for a in(p0-1,p1+1): L=Img(W,H); L.tube([(a,e1-14),(a,e1+16)],lambda s:4.6,sw(WD,.7,-.3)); L.ell(a,e1-14,5,2.4,WD[4]); [L.tube([(a-5,e1-6+k*3),(a+5,e1-5+k*3)],lambda s:1.2,HAT[2-k%2]) for k in range(3)]; L.outline(.3); im.over(L)
 save(im,'harbor.png',250); save(li,'harbor_lights.png')
+
+from PIL import Image as _I; from px import *
+_o=np.asarray(_I.open('/home/claude/fish/game/assets/harbor.png').convert('RGBA')).copy(); _o[~_m]=0; _I.fromarray(_o).save('/home/claude/fish/game/assets/harbor_front.png')

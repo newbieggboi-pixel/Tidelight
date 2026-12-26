@@ -4,13 +4,13 @@ import { live } from './net.js';
 export const SPOT = { pier: [502, 444, 1], quest: [226, 380, -1], sell: [298, 380, 1], store: [444, 380, -1], shop: [296, 284, 1], museum: [502, 286, 1], bed: [678, 284, 1], merch: [512, 384, 1], sail: [556, 442, 1] };
 export const PLACE = { quest: 'ที่กระดานเควส', sell: 'ที่ตลาดปลา', store: 'ที่ร้านรูบี้', shop: 'ที่ร้านอุปกรณ์', museum: 'ที่พิพิธภัณฑ์', bed: 'ที่ที่พัก', merch: 'คุยกับพ่อค้าลึกลับ', sail: 'กำลังลงเรือ' };
 const OFF = [[34, -8], [-36, -4], [-66, -12]], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;      // ที่ว่างของเพื่อนคนที่ 1-3 ไม่ให้ยืนทับกัน
-const body = (x, y, d = 1) => ({ x, y, d, end: d, path: [], v: 0, run: 0, to: 'pier' });
+const body = (x, y, d = 1) => ({ x, y, d, u: 0, end: d, path: [], v: 0, run: 0, to: 'pier' });
 export const me = body(...SPOT.pier); let cb = null; const pals = new Map();
 function route(b, k, x, y, d) {                                                                          // ขึ้น-ลงสะพานต้องผ่านปลายสะพานด้านถนน
   const P = [], lv = q => q < 330 ? 0 : q < 398 ? 1 : 2; if (lv(b.y) !== lv(y)) { const mid = q => Math.min(546, Math.max(458, q)), g0 = mid(Math.abs(b.x - 502) < 60 ? b.x : x), g1 = mid(x); P.push([g0, b.y], [g1, y]); } P.push([x, y]); let L = 0, px = b.x, py = b.y; for (const [a, c] of P) { L += Math.hypot(a - px, c - py); px = a; py = c; }
-  b.to = k; b.end = d; b.path = L < 2 ? [] : P; b.v = L / Math.min(1.2, Math.max(.2, L / 230)); if (!b.path.length) b.d = d;
+  b.to = k; b.end = d; b.path = L < 2 ? [] : P; b.v = L / Math.min(1.9, Math.max(.25, L / 165)); if (!b.path.length) b.d = d;
 }
-function move(b, dt) { let s = b.v * dt; b.run += s; while (b.path.length && s > 0) { const [x, y] = b.path[0], l = Math.hypot(x - b.x, y - b.y); if (Math.abs(x - b.x) > 1) b.d = x > b.x ? 1 : -1; if (l <= s) { b.x = x; b.y = y; s -= l; b.path.shift(); } else { b.x += (x - b.x) / l * s; b.y += (y - b.y) / l * s; s = 0; } } if (!b.path.length) b.d = b.end; }
+function move(b, dt) { let s = b.v * dt; b.run += s; while (b.path.length && s > 0) { const [x, y] = b.path[0], l = Math.hypot(x - b.x, y - b.y); if (Math.abs(x - b.x) > 1) b.d = x > b.x ? 1 : -1; b.u = Math.abs(y - b.y) > Math.abs(x - b.x) ? Math.sign(y - b.y) : 0; if (l <= s) { b.x = x; b.y = y; s -= l; b.path.shift(); } else { b.x += (x - b.x) / l * s; b.y += (y - b.y) / l * s; s = 0; } } if (!b.path.length) b.d = b.end; }
 export const walking = () => me.path.length > 0;
 export function skip() { if (!walking()) return; const p = me.path.at(-1); me.x = p[0]; me.y = p[1]; me.path = []; me.d = me.end; const f = cb; cb = null; f?.(); }
 export function go(k, f) { if (walking() && me.to === k && cb) return skip(); cb = f || null; route(me, k, ...SPOT[k]); if (calm || !me.path.length) { if (me.path.length) skip(); else { const q = cb; cb = null; q?.(); } } }

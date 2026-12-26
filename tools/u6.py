@@ -1,0 +1,11 @@
+from h import *
+BOT="""async(o)=>{dev.setState({v:2,t:1,mute:true,coins:0,day:1,min:700,rods:[o.r],rod:o.r,gear:{reel:o.L,line:o.L,sonar:Math.min(5,o.L>>1),box:5},baits:Object.fromEntries('dough shrimp glow lure squid star abyss'.split(' ').map(b=>[b,9999])),bait:o.b,zones:['pond','reef','sea','ice','deep','trench'],zone:o.z,depth:1,rq:{coralsong:{i:0,h:0},moonblade:{i:0,h:0},seasons:{i:0,h:0},starfall:{i:0,h:0}}});await dev.sail(o.z);const F=dev.F,c={},seen={};let coins=0,lost=0,rod=0;const T=F.z.tiers;for(let i=0;i<3600*o.m;i++){if(i%9000===0)dev.S.depth=T[(i/9000)%3|0].to*.82;dev.S.min+=2.4/60*(o.sp||1);if(dev.S.min>=1440){dev.S.min-=1440;dev.S.day++}
+ if(F.phase==='idle')dev.press();else if(F.phase==='charge'&&F.power>.2+Math.random()*.7)dev.release();else if(F.phase==='wait'){if(F.suitor?.mode==='bite'&&F.suitor.tm<F.suitor.win-.3)dev.press();else dev.release()}else if(F.phase==='fight'){const f=F.fight,w=f.T<72&&!((f.mode==='tell'||f.mode==='burst')&&f.load>.45)||f.T<24;w?dev.press():dev.release()}else if(F.phase==='card'){const f=dev.FISH_BY_ID[F.caught.id];c[f.id]=(c[f.id]||0)+1;coins+=f.price*F.caught.s**1.7;dev.release();F.phase='idle';F.caught=null}
+ dev.step(1/60);if(i%300===0)for(const f of F.fish){seen[f.s.id]=1;if(!isFinite(f.x+f.y))throw Error('nan '+f.s.id)}}
+ const all=Object.values(dev.FISH_BY_ID).filter(f=>f.zone===o.z).map(f=>f.id),rr={};for(const k in c)rr[dev.FISH_BY_ID[k].rarity]=(rr[dev.FISH_BY_ID[k].rarity]||0)+c[k];return {perMin:+(Object.values(c).reduce((a,b)=>a+b,0)/o.m).toFixed(1),coinMin:Math.round(coins/o.m),lost:dev.S.st.lost,rr,unseen:all.filter(k=>!seen[k]),day:dev.S.day,lv:dev.S.xp,found:dev.T.found,need:dev.T.need,bm:dev.S.bm[o.z]}}"""
+with sync_playwright() as p:
+    b=p.chromium.launch(); er=[]; pg=page(b,er=er,cloud=False); pg.tap('#go'); time.sleep(1)
+    for z,r,L,bt in(('pond','ocean',2,'shrimp'),('reef','nightf',4,'shrimp'),('sea','sun',5,'squid'),('ice','dragon',6,'squid'),('deep','frost',7,'glow'),('trench','abyss',8,'abyss'),('xmas','jadeite',1,'dough'),('xmas','frost',6,'dough')):
+        for sp,m in((1,15),(6,20)):
+            print(z,r,'x%d'%sp,json.dumps(pg.evaluate(BOT,dict(z=z,r=r,L=L,b=bt,m=m,sp=sp)),ensure_ascii=False))
+    print('errors',sorted(set(er))[:5]); b.close()

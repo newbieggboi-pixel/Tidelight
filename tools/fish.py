@@ -219,7 +219,7 @@ def whale(an,i):
 FISH=dict(minnow=minnow,lotus=lotus,catfish=catfish,glass=glass,snake=snake,moon=moon,jade=jade,candy=candy,puffer=puffer,horse=horse,ray=ray,stone=stone,sail=sail,ink=ink,whale=whale)
 if __name__=='__main__':
     import json; meta={}; only=sys.argv[1:]; tiles=[]
-    try: meta=json.load(open('../public/assets/fish/fish.json'))
+    try: meta=json.load(open('../game/assets/fish/fish.json'))
     except Exception: pass
     for k,f in FISH.items():
         if only and k not in only: continue
@@ -227,8 +227,8 @@ if __name__=='__main__':
         sh=np.zeros((h*3,w*8,4),np.uint8)
         for y,rw in enumerate(rows):
             for x,im in enumerate(rw): sh[y*h:y*h+h,x*w:x*w+w]=im.rgba()
-        Image.fromarray(sh).save(f'../public/assets/fish/{k}.png'); meta[k]=dict(w=w,h=h,swim=8,bite=4,fight=6); tiles.append((k,rows))
-    json.dump(meta,open('../public/assets/fish/fish.json','w'),indent=0)
+        Image.fromarray(sh).save(f'../game/assets/fish/{k}.png'); meta[k]=dict(w=w,h=h,swim=8,bite=4,fight=6); tiles.append((k,rows))
+    json.dump(meta,open('../game/assets/fish/fish.json','w'),indent=0)
     S=3; W=1500; out=Image.new('RGBA',(W,2400),(58,120,150,255)); x=y=8; rh=0
     for k,rows in tiles:
         for im in (rows[0][1],rows[1][1],rows[2][2]):
