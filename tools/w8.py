@@ -1,0 +1,13 @@
+from w5 import *   # เปิดทุกหน้าต่าง ตรวจว่ามีเนื้อหาจริง และรูปทุกใบโหลดได้
+CHK="""()=>{const b=document.querySelector('#modal .bd')||document.querySelector('#modal .panel');if(!b)return 'NO PANEL';const im=[...document.querySelectorAll('#modal img')],bad=im.filter(i=>!i.complete||!i.naturalWidth||i.getBoundingClientRect().width<4).length;return {h:Math.round(b.scrollHeight),txt:b.innerText.length,img:im.length,bad,undef:/undefined|NaN|\\[object/.test(b.innerText)}}"""
+with sync_playwright() as p:
+    b=p.chromium.launch(); er=[]; ks=[]; pg=page(b,er=er,cloud=False); W=pg.wait_for_timeout
+    def sh(k,w=350): W(w); pg.screenshot(path=P+k+'.png'); ks.append(k)
+    pg.evaluate(OFF,True); pg.evaluate(R); pg.tap('#go'); W(900)
+    for n,v in(('ตลาด','U.marketView'),('เควส','U.questView'),('คันเบ็ด','U.rodView'),('โซนาร์','U.sonarView'),('เหยื่อ','U.tackleView'),('ที่พัก','U.innView'),('แผนที่','U.mapView'),('ตั้งค่า','U.cogView'),('กู้คืน','U.loginView'),('กล่อง','U.boxView'),('เลือกเหยื่อ','U.baitView'),('มาริน','U.marinView'),('ตู้ปลา','U2.museumView'),('ตัวละคร','U2.wearView'),('ซานต้า','U2.santaView'),('เพื่อน','U2.mateView'),('พ่อค้า','U3.merchView'),('รูบี้','U3.rubyView'),('สมุด','U.dexView')):
+        pg.evaluate(f"dev.U.close();dev.U.open(dev.{v})"); W(150); print(n,pg.evaluate(CHK))
+    for z in 'pond reef sea ice deep trench xmas'.split(): pg.evaluate(f"document.querySelector('[data-a=dz][data-v={z}]').click()"); W(120); print('สมุด',z,pg.evaluate(CHK),pg.evaluate("document.querySelectorAll('.dexg button').length"))
+    for t in('hat','back','boat','charm'): pg.evaluate("dev.U.open(dev.U2.wearView)"); pg.evaluate(f"document.querySelector('[data-a=ws][data-v={t}]').click()"); W(100); print('แต่ง',t,pg.evaluate(CHK))
+    pg.evaluate("dev.U.close()"); pg.locator('.hb[data-k=museum]').tap(); W(300); pg.tap('[data-a=mt][data-v=book]'); W(200); print('พิพิธภัณฑ์>สมุด',pg.evaluate(CHK)); sh('x1'); pg.locator('[data-a=dz][data-v=pond]').tap(); W(200); pg.locator('[data-a=dex][data-v=swan]').tap(); sh('x2'); pg.evaluate("dev.U.close();dev.sail('pond')"); W(2500); pg.tap('#bBook'); sh('x3'); pg.evaluate("dev.U.close();dev.U.open(dev.U2.boonView)"); print('พร',pg.evaluate(CHK)); pg.evaluate("dev.U.open(dev.U2.bossView)"); print('บอส',pg.evaluate(CHK))
+    pg=page(b,w=390,h=780,er=er,cloud=False); pg.evaluate(R); pg.tap('#go'); pg.wait_for_timeout(900); pg.evaluate("dev.U.open(dev.U.dexView)"); pg.wait_for_timeout(300); pg.screenshot(path=P+'x4.png'); from PIL import Image; Image.open(P+'x4.png').rotate(90,expand=True).save(P+'x4.png'); ks.append('x4')
+    sheet(ks,'x.png'); print('errors',er); b.close()
