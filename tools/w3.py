@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); er=[]; ks=[]
     def mk(seed):
         c=b.new_context(viewport={'width':844,'height':350},device_scale_factor=2,has_touch=True,is_mobile=True); c.route_web_socket(lambda u:'realtime' in u,ws) if hasattr(c,'route_web_socket') else None; pg=page(b,er=er,ctx=c); seed and pg.evaluate(seed); pg.tap('#go'); pg.wait_for_function("dev.SV.cloud.state==='ok'"); return pg
-    A=mk(R); B=mk("dev.setState({v:2,t:1,mute:true,coins:100,day:1,min:500,name:'ต้น<b>x',rods:['bamboo','ocean'],rod:'ocean',zones:['pond'],box:[{id:'minnow',s:1.1},{id:'gar',s:1.3}],aq:{minnow:1},baits:{shrimp:50},bait:'shrimp',wear:{hat:'straw'}})")
+    A=mk(R); B=mk("dev.setState({v:2,t:1,mute:true,coins:100,day:1,min:500,name:'ต้น<b>x',rods:['bamboo','ocean'],rod:'ocean',zones:['pond'],box:[{id:'minnow',s:1.1},{id:'gar',s:1.3}],aq:{minnow:1},baits:{shrimp:50},bait:'shrimp',wear:{hat:''},look:[1,4,4,7,1,2,2,1,4,6,12,8],st:{caught:20}})")
     def sh(pg,k,w=.6): pg.wait_for_timeout(w*1000); pg.screenshot(path=P+k+'.png'); ks.append(k)
     A.tap('#bMate'); A.tap('[data-a=mkroom]'); A.wait_for_function("dev.NT.R.state==='on'"); code=A.evaluate("dev.NT.R.code"); print('room',code)
     B.tap('#bMate'); A.wait_for_timeout(200); B.fill('#rc','ZZZZZ'); B.tap('[data-a=joinroom]'); A.wait_for_timeout(1200); print('wrong room:',B.inner_text('#toast')); B.fill('#rc',code.lower()); B.tap('[data-a=joinroom]'); B.wait_for_function("dev.NT.R.state==='on'"); A.wait_for_timeout(3000)

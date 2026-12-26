@@ -1,0 +1,15 @@
+// รวมร่างตัวละครจากชิ้นส่วน: สลับ "สีกุญแจ" เป็นสีที่เลือก แล้วลงเส้นขอบ เก็บผลไว้ใช้ซ้ำทั้งแผ่น (4 ท่า x 4 เฟรม)
+import { img } from './assets.js'; import { SKIN, HUE, EYE } from '../data/look.js';
+const D = {}, cache = new Map(), C = 56; const rgb = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16)];
+function pix(k) { if (!D[k]) { const i = img['av_' + k], c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); D[k] = x.getImageData(0, 0, i.width, i.height); } return D[k]; }
+function draw(l, pose, f, hat) {
+  const [g, sk, hs, hc, ey, ec, mo, ex, of, c1, c2, c3] = l, o = new Uint8ClampedArray(C * C * 4), dy = f > 1 ? 1 : 0, blink = f === 3 && pose === 0 ? 1 : 0, M = [0, SKIN[sk].c, HUE[hc].c, HUE[c1].c, HUE[c2].c, HUE[c3].c].map(q => q && q.map(rgb)), E = rgb(EYE[ec].c[0]);
+  const lay = (k, r, c, d, top) => { const p = pix(k), W = p.width, s = p.data; for (let y = 0; y < C; y++) { const Y = y + d; if (Y >= C || Y < top) continue; let a = ((r * C + y) * W + c * C) * 4, b = Y * C * 4; for (let x = 0; x < C; x++, a += 4, b += 4) if (s[a + 3] > 127) { const R = s[a], B = s[a + 2]; if (s[a + 1] === 0 && R && R < 5 && B && B < 7) { const q = B === 6 ? E : M[B][R - 1]; o[b] = q[0]; o[b + 1] = q[1]; o[b + 2] = q[2]; } else { o[b] = R; o[b + 1] = s[a + 1]; o[b + 2] = B; } o[b + 3] = 255; } } };
+  const p = pose * 4 + f, T = hat ? 16 + dy : 0; lay('hback', hs, f, dy, T); lay('body', of * 2 + g, p, 0, 0); lay('face', 6, 4, dy, 0); lay('face', ey, blink + (g ? 2 : 0), dy, 0); lay('face', pose === 3 ? 5 : mo, 4, dy, 0); lay('face', ex, 5, dy, 0); lay('hfront', hs, f, dy, T); lay('arm', of * 2 + g, p, 0, 0);
+  const a = new Uint8Array(C * C); for (let i = 0; i < C * C; i++) a[i] = o[i * 4 + 3] ? 1 : 0; const K = .208, t = [3.85, 5.6, 16.8];
+  for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const i = y * C + x; if (a[i]) continue; let n = 0, r = 0, g_ = 0, b = 0; const add = j => { if (a[j]) { n++; r += o[j * 4]; g_ += o[j * 4 + 1]; b += o[j * 4 + 2]; } }; if (x) add(i - 1); if (x < C - 1) add(i + 1); if (y) add(i - C); if (y < C - 1) add(i + C); if (n) { o[i * 4] = r / n * K + t[0]; o[i * 4 + 1] = g_ / n * K + t[1]; o[i * 4 + 2] = b / n * K + t[2]; o[i * 4 + 3] = 255; } }
+  return new ImageData(o, C, C);
+}
+export function sheetOf(l, hat) { const k = l.join() + (hat ? 'h' : ''); let c = cache.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = C * 4; const x = c.getContext('2d'); for (let p = 0; p < 4; p++) for (let f = 0; f < 4; f++) x.putImageData(draw(l, p, f, hat), f * C, p * C); cache.set(k, c); if (cache.size > 14) cache.delete(cache.keys().next().value); } return c; }
+export function one(l, cv, pose = 0, f = 0) { cv.width = cv.height = C; cv.getContext('2d').putImageData(draw(l, pose, f, false), 0, 0); }
+export const headOnly = (l, cv) => { cv.width = 20; cv.height = 16; cv.getContext('2d').putImageData(draw(l, 0, 0, false), -22, -20); };

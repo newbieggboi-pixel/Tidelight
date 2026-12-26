@@ -19,7 +19,7 @@ function spawn(tier, inside, min = 0) {                                         
   for (const f of FISH) {
     if (f.zone !== F.z.id || !fishNow(f)) continue; const o = ORDER.indexOf(f.rarity), big = o >= 4; if (o < min) continue; if ((big || f.event) && F.fish.some(q => q.s === f)) continue;
     let k = f.tier === tier || min ? 1 : o < 2 && !f.event ? (f.tier === tier - 1 ? .42 : f.tier === tier + 1 ? .16 : 0) : 0; if (!k) continue;
-    if (o >= 2) { k *= (wt.rare || 1) * (1 + mod('rare') / 100); for (const e of ev) k *= e.rare || 1; } if (f.time === 'night' && isN) for (const e of ev) k *= e.night || 1; if (f.glow) for (const e of ev) k *= e.glow || 1;
+    if (o >= 3 && has('whisper')) k *= 1.6; if (o >= 2) { k *= (wt.rare || 1) * (1 + mod('rare') / 100); for (const e of ev) k *= e.rare || 1; } if (f.time === 'night' && isN) for (const e of ev) k *= e.night || 1; if (f.glow) for (const e of ev) k *= e.glow || 1;
     if (f.season || f.weather) k *= (big ? 4 : 1.7) * (pas('season') ? 2.5 : 1); if (f.event) k *= pas('twin') ? 2.5 : 1; pool.push(f); w.push(RARITY[f.rarity].w * k);
   }
   if (!pool.length) return; let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++; add(pool[i], inside, 0, tier);

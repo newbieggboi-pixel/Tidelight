@@ -3,7 +3,7 @@ F=[('idle',-62,0),('wind',-128,-6),('throw',-14,-4),('b1',-58,9),('b2',-55,19),(
 J=lambda n:RP[n]
 RD_=[('bamboo','tan','brown','silver','nodes'),('jadeite','green','brown','silver','wrap'),('ocean','blue','navy','silver','wave'),('nightf','violet','black','silver','star1'),('sun','orange','red','gold','sun'),
  ('dragon','teal','red','gold','dragon'),('frost','ice','navy','silver','ice'),('abyss','abyss','purple','cyan','lamp'),('storm','navy','gold','gold','bolt'),('cosmos','purple','gold','magenta','cosmos'),
- ('coralsong','pink','teal','gold','coral'),('moonblade','silver','navy','ice','moon'),('seasons','leaf','brown','gold','season'),('starfall','magenta','navy','gold','comet'),('candy','white','red','green','candy'),('xstar','green','red','gold','xtree')]
+ ('coralsong','pink','teal','gold','coral'),('moonblade','silver','navy','ice','moon'),('seasons','leaf','brown','gold','season'),('starfall','magenta','navy','gold','comet'),('candy','white','red','green','candy'),('xstar','green','red','gold','xtree'),('voidrod','abyss','purple','magenta','tent')]
 def rod(spec,s,W,H,ox,oy,L,ang,bend,big=0):
     n,c,h,rl,orn=spec; C,Hh,Rl=J(c),J(h),J(rl); im=Img(W,H); a_=np.radians(ang); P=[(ox,oy)]
     for t in np.linspace(0,1,9)[1:]: k=a_+np.radians(bend)*t**2*2.2; P.append((P[-1][0]+np.cos(k)*L/8,P[-1][1]+np.sin(k)*L/8))
@@ -32,6 +32,9 @@ def rod(spec,s,W,H,ox,oy,L,ang,bend,big=0):
     if orn=='moon': x,y=at(.2); gx,gy=im.grid(); m=(np.hypot(gx-x,gy-y)<9*s)&(np.hypot(gx-x-4*s,gy-y-3*s)>8*s); im.fill(m,ramp(J('white'),.95-(gy-y)/(20*s),gx,gy)); im.ell(X,Y,2*s,2*s,J('white'))
     if orn=='comet': x,y=at(.16); im.polyf([(x+np.cos(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s,y+np.sin(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s) for k in range(10)],J('gold')[3]); im.ell(x,y,2.4*s,2.4*s,J('yellow')[4]); [im.ell(*nm(t,np.sin(t*30)*2.6*s),1.3*s*(1.1-t*.6),1.3*s*(1.1-t*.6),J(('gold','magenta','cyan')[k%3])[4]) for k,t in enumerate(np.linspace(.3,.95,10))]
     if orn=='candy': x,y=at(.12); im.tube([(x-5*s,y+2*s),(x-7*s,y-8*s),(x+1*s,y-12*s),(x+5*s,y-5*s)],lambda z:1.9*s,lambda S,V,X,Y:np.where((((S*6)%1)<.5)[...,None],RP['red'][2],RP['white'][3])); im.ell(x,y,3*s,3*s,RP['green'],bias=.1); [im.ell(x+o*3*s,y+1*s,1.4*s,1.4*s,RP['red']) for o in(-1,1)]
+    if orn=='tent':
+        for k,o in enumerate((-1,1)): Q=[nm(t,o*np.sin(t*17+k*.4)*(6.4-5*t)*s) for t in np.linspace(.03,.8,16)]; im.tube(Q,lambda z:2*s*(1-z*.75),lambda S,V,X,Y:np.where((V*o>.35)[...,None]&((((S*20)%1)<.45)[...,None]),RP['pink'][4],ramp(RP['violet'],.7-.3*V,X,Y,.3)))
+        x,y=at(.14); im.ell(x,y,5.4*s,5.4*s,RP['purple']); im.ell(x,y,3.6*s,3.6*s,RP['yellow'],bias=.15); im.tube([(x,y-2.8*s),(x,y+2.8*s)],lambda z:.8*s,hx('#1a1026')); im.ell(X,Y,2*s,2*s,RP['pink'],bias=.2)
     if orn=='xtree':
         for k,t in enumerate(np.linspace(.12,.9,12)): a,b=nm(t,(-1)**k*(6.5-5.5*t)*s); im.polyf([nm(t-.03,0),(a,b),nm(t+.05,0)],RP['green'][2+k%2]); im.ell(a,b,1.3*s*(1.1-t*.6),1.3*s*(1.1-t*.6),RP[('red','gold','cyan')[k%3]][3])
         x,y=at(.1); im.polyf([(x+np.cos(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s,y+np.sin(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s) for k in range(10)],RP['gold'][3]); im.ell(X,Y,2.2*s,2.2*s,RP['gold'],bias=.2)

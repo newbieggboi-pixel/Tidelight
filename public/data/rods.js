@@ -15,7 +15,8 @@ export const RODS = [
   { id: 'seasons', name: 'คันสี่ฤดู', rarity: 'legendary', power: 22, event: true, look: 'ดอกไม้ ใบไม้ และหิมะผลิบนคันเดียว', passive: { id: 'season', name: 'พรสี่ฤดู', desc: 'ปลาประจำฤดูและอากาศโผล่บ่อยขึ้น 2.5 เท่า' } },
   { id: 'starfall', name: 'คันดาวร่วง', rarity: 'mythic', power: 36, event: true, look: 'ดาวทองดวงเดียวที่ยังไม่ดับ', passive: { id: 'twin', name: 'ดาวคู่', desc: 'มีโอกาส 18% ได้ปลาเพิ่มอีกตัว และปลาเหตุการณ์โผล่บ่อยขึ้น 2.5 เท่า' } },
   { id: 'candy', name: 'คันแคนดี้เคน', rarity: 'epic', power: 5, scale: .95, event: 'santa', look: 'ลูกกวาดแดงขาว แรงโตตามเบ็ดที่ดีที่สุดของคุณ', passive: { id: 'sweet', name: 'หวานล่อปลา', desc: 'ปลาสนใจเหยื่อไวขึ้น 50% และได้ EXP เพิ่ม 20%' } },
-  { id: 'xstar', name: 'คันดาวคริสต์มาส', rarity: 'legendary', power: 7, scale: 1.12, event: 'santa', look: 'ต้นสนประดับไฟ แรงกว่าเบ็ดที่ดีที่สุดของคุณ 12% เสมอ', passive: { id: 'gift', name: 'ของขวัญทุกสายเบ็ด', desc: 'มีโอกาส 20% ได้ของขวัญเป็นเหรียญเท่าราคาปลาตัวนั้น' } }
+  { id: 'xstar', name: 'คันดาวคริสต์มาส', rarity: 'legendary', power: 7, scale: 1.12, event: 'santa', look: 'ต้นสนประดับไฟ แรงกว่าเบ็ดที่ดีที่สุดของคุณ 12% เสมอ', passive: { id: 'gift', name: 'ของขวัญทุกสายเบ็ด', desc: 'มีโอกาส 20% ได้ของขวัญเป็นเหรียญเท่าราคาปลาตัวนั้น' } },
+  { id: 'voidrod', name: 'คันหนวดเงา', rarity: 'legendary', power: 6, scale: 1.08, event: 'merchant', look: 'หนวดสองเส้นพันคันเบ็ด ดวงตามองปลาก่อนคุณเสมอ', passive: { id: 'siphon', name: 'ดูดแรง', desc: 'ทุกครั้งที่ปลาพุ่งจบ แรงปลาลดอีก 10% และสายฟื้น 12%' } }
 ];
 export const ROD = Object.fromEntries(RODS.map((r, i) => [r.id, Object.assign(r, { i })]));
 // เควสเบ็ดของมาริน: ทำทีละขั้นตามลำดับ

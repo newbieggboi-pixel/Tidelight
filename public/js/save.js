@@ -14,6 +14,7 @@ const remember = () => put(ID, { code: cloud.code, rev: cloud.rev, name: cloud.n
 export const session = () => get(ID);
 export const pretty = c => c ? c.slice(0, 4) + '-' + c.slice(4).match(/.{1,5}/g).join('-') : '';
 export async function guest(name) { cloud.state = 'wait'; try { const r = await rpc('tl_guest', { p_name: name || null }); Object.assign(cloud, { state: 'ok', code: r.code, rev: 0, name: r.name }); S.name = r.name; remember(); save(); await flush(true); return true; } catch (e) { cloud.state = 'err'; return false; } }
+export async function topups() { if (!cloud.code) return 0; let n = 0; try { for (const t of await rpc('tl_topups', { p_code: cloud.code }) || []) if (!S.tu.includes(t.id) && t.rubies > 0) { S.tu.push(t.id); S.ruby += t.rubies; n += t.rubies; } if (n) { save(); flush(true); } } catch (e) {} return n; }   // รูบี้ที่เติมเงินจริง เซิร์ฟเวอร์เป็นคนบันทึก เกมแค่รับยอด
 export async function peek(code) { const r = await rpc('tl_load', { p_code: code }); return r && { ...r, save: r.save && clean(r.save) }; }
 export function adopt(code, r) { Object.assign(cloud, { state: 'ok', code: code.toUpperCase().replace(/[^0-9A-Z]/g, ''), rev: r.rev, name: r.name }); if (r.save) { setState(r.save); S.name = r.name; } save(); dirty = !r.save; remember(); }
 export async function resume(newer) {                              // เปิดเกมแล้วมีบัญชีเดิมในเครื่อง

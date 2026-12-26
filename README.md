@@ -15,3 +15,7 @@
 - `js/trip.js` เที่ยวแบบ roguelite, `js/net.js` ห้องเพื่อนผ่าน Supabase Realtime + เทรด, `js/ui2.js` หน้าต่างใหม่
 - `server/002_rooms_and_trades.sql` ฟังก์ชัน `tl_room`, `tl_trade`, `tl_trade_end`
 - `tools/simboss.mjs` จำลองสมดุลบอส
+
+## รุ่น 4
+- `data/look.js` + `js/avatar.js` + `tools/avatar.py` ตัวละครแบบเปลี่ยนสี/ชิ้นส่วนได้, `data/merchant.js` พ่อค้าลึกลับ (เวลามา ราคา ของ), `data/unlock.js` ลำดับเปิดปุ่มผู้เล่นใหม่, `js/ui3.js` หน้าต่างใหม่
+- `server/003_topups.sql` ตารางยอดเติมรูบี้ (เขียนได้เฉพาะฝั่งเซิร์ฟเวอร์) และ `tl_topups` ยังไม่ได้ต่อระบบรับเงิน
