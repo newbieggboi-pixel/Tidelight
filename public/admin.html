@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><title>สถิติ Tidelight</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b2e38">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--deep:#0b2e38;--panel:#114350;--card:#1a5a66;--line:#2d7f86;--foam:#e9fff4;--soft:#a9dcd3;--gold:#ffd04a;--ink:#06222a;--g:#2fae9e;--l:#d07a22}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--foam);font:400 16px/1.45 Mitr,"Loma",system-ui,sans-serif}
+main{max-width:70rem;margin:0 auto;padding:0 1rem 3rem;padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
+header{display:flex;align-items:center;gap:.75rem;padding:1rem 0}h1{font-size:1.35rem;font-weight:600;margin:0;flex:1}h2{font-size:1.1rem;font-weight:500;margin:0}
+a.b,button{font:500 1rem/1 Mitr,"Loma",sans-serif;color:var(--foam);background:var(--card);border:0;min-height:2.75rem;padding:0 1rem;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:var(--ink)}button.go{background:var(--gold);color:var(--ink)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.now{background:var(--panel);padding:1.1rem 1.1rem 1rem;display:flex;flex-wrap:wrap;align-items:flex-end;gap:.3rem 1.2rem}.now b{font-size:3.6rem;line-height:1;font-weight:600}.now p{margin:0}.now>div:first-child{flex:1 1 14rem}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin:.6rem 0 0}.t{background:var(--panel);padding:.8rem .9rem}.t b{display:block;font-size:1.7rem;line-height:1.25;font-weight:600}.t b.w{font-size:1.15rem;line-height:2.1rem;color:var(--soft);font-weight:500}.t p,.s{margin:0;color:var(--soft);font-size:.92rem}.t>p:first-child{color:var(--foam);font-size:1rem}
+.bar{display:flex;gap:.4rem;margin:1.6rem 0 .7rem;align-items:center;flex-wrap:wrap}.bar h2{flex:1 0 100%}
+.key{display:flex;gap:1.1rem;flex-wrap:wrap;margin:0 0 .6rem;font-size:.95rem}.key i,.rd i{display:inline-block;width:.8rem;height:.8rem;margin-right:.4rem}.kg{background:var(--g)}.kl{background:var(--l)}
+.charts{display:grid;gap:.6rem}.c{background:var(--panel);padding:.9rem .9rem .6rem}.c .h{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;justify-content:space-between}.c .h button{min-height:2.75rem;padding:0 .8rem;font-size:.95rem}
+.rd{min-height:2.9rem;font-size:.92rem;color:var(--soft);margin:.35rem 0 .1rem}.rd b{color:var(--foam);font-weight:500}.rd span{white-space:nowrap;margin-right:.8rem}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:400 12px Mitr,"Loma",sans-serif;fill:var(--soft)}
+details{margin:1rem 0 0;background:var(--panel)}summary{padding:.9rem;cursor:pointer;min-height:2.75rem}.sc{overflow-x:auto;padding:0 .9rem .9rem}table{border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{text-align:right;padding:.4rem .7rem;border-bottom:1px solid var(--card)}th{font-weight:500;color:var(--soft)}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.n{color:var(--soft);font-size:.92rem;margin:1.2rem 0 0;max-width:46rem}.n p{margin:.4rem 0}
+#gate{max-width:26rem;padding-top:14vh}#gate p{color:var(--soft)}#gate input{width:100%;min-height:3rem;font:400 1rem Mitr,"Loma",sans-serif;background:var(--ink);color:var(--foam);border:1px solid var(--line);padding:0 .8rem;margin:.3rem 0 .7rem}#gate div{display:flex;gap:.5rem;flex-wrap:wrap}
+@media(min-width:44rem){.tiles{grid-template-columns:repeat(4,1fr)}.charts{grid-template-columns:1fr 1fr}.bar h2{flex:1}}
+</style>
+</head>
+<body>
+<main id="gate"><h1 id="gt">กำลังตรวจสิทธิ์</h1><p id="gm" role="status">รอสักครู่</p><form id="gf" hidden><label for="gc">รหัสกู้คืนของบัญชีเจ้าของเกม</label><input id="gc" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"><div><button class="go">เปิดดูสถิติ</button><a class="b" href="./">กลับเข้าเกม</a></div></form></main>
+<main id="app" hidden>
+<header><h1>สถิติ Tidelight</h1><a class="b" href="./">กลับเข้าเกม</a></header>
+<section class="now" aria-label="ออนไลน์ขณะนี้"><div><p>ออนไลน์ขณะนี้</p><b id="on">0</b></div><p class="s"><span id="onS"></span><br><span id="at"></span></p></section>
+<section class="tiles" id="tiles"></section>
+<div class="bar"><h2>ย้อนหลัง</h2><button data-d="7">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button><button id="rf">รีเฟรช</button></div>
+<div class="key"><span><i class="kg"></i>Guest</span><span><i class="kl"></i>ผู้เล่นล็อกอิน</span></div>
+<div class="charts" id="charts"></div>
+<details><summary>ดูทุกตัวเลขเป็นตาราง</summary><div class="sc"><table id="tb"></table></div></details>
+<section class="n" id="note"></section>
+</main>
+<script type="module" src="js/admin.js?v=7"></script>
+</body>
+</html>
