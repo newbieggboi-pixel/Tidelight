@@ -1,13 +1,14 @@
 // เซฟ 2 ชั้น: ในเครื่องทันที + คลาวด์
 // เว็บสาธารณะใช้ Supabase (บัญชี Guest + รหัสกู้คืน) | ใน claude.ai ใช้ฐานข้อมูลของหน้าเกม
-import { S, setState, clean } from './state.js'; import { CLOUD } from '../data/config.js';
+import { S, N, setState, clean } from './state.js'; import { CLOUD } from '../data/config.js';
 const KEY = 'tidelight.save', ID = 'tidelight.guest'; let busy = false, dirty = false, last = 0, doc = null, onConflict = null; export const watch = f => { onConflict = f; };
 export const cloud = { state: 'local', code: null, rev: 0, name: '' };   // local | wait | ok | err
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 export const inClaude = () => !!window.claude?.use;
 export function loadLocal() { const j = get(KEY); if (j) { setState(j); return true; } return false; }
-export function save() { S.t = Date.now(); dirty = true; put(KEY, S); }
-async function rpc(fn, body) { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch(`${CLOUD.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); if (!r.ok) throw new Error('cloud ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+const snap = () => N.own ? { ...S, day: N.own.day, min: N.own.min } : S;      // อยู่ในห้องเพื่อน = ใช้เวลาของห้อง แต่เซฟเวลาของตัวเอง
+export function save() { S.t = Date.now(); dirty = true; put(KEY, snap()); }
+export async function rpc(fn, body) { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch(`${CLOUD.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); if (!r.ok) throw new Error('cloud ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 const remember = () => put(ID, { code: cloud.code, rev: cloud.rev, name: cloud.name });
 export const session = () => get(ID);
 export const pretty = c => c ? c.slice(0, 4) + '-' + c.slice(4).match(/.{1,5}/g).join('-') : '';
@@ -21,8 +22,8 @@ export async function resume(newer) {                              // เปิ�
 const sent = new Set(); let again = false; export async function flush(force) {
   if (busy && force) { again = true; return; } if (busy || !dirty || cloud.state === 'wait' || (!force && Date.now() - last < 12000)) return; if (!doc && !cloud.code) return; busy = true; dirty = false; last = Date.now();
   try {
-    if (doc) { await doc.set({ json: JSON.stringify(S), t: S.t }); cloud.state = 'ok'; }
-    else { sent.add(S.t); const r = await rpc('tl_save', { p_code: cloud.code, p_save: S, p_rev: cloud.rev, p_name: S.name || null }); if (r.ok) { cloud.rev = r.rev; cloud.state = 'ok'; remember(); } else if (r.why === 'conflict') { cloud.rev = r.rev; remember(); if (r.save && onConflict && !sent.has(r.save.t)) await onConflict(clean(r.save)); dirty = true; } else cloud.state = 'err'; }
+    if (doc) { await doc.set({ json: JSON.stringify(snap()), t: S.t }); cloud.state = 'ok'; }
+    else { sent.add(S.t); const r = await rpc('tl_save', { p_code: cloud.code, p_save: snap(), p_rev: cloud.rev, p_name: S.name || null }); if (r.ok) { cloud.rev = r.rev; cloud.state = 'ok'; remember(); } else if (r.why === 'conflict') { cloud.rev = r.rev; remember(); if (r.save && onConflict && !sent.has(r.save.t)) await onConflict(clean(r.save)); dirty = true; } else cloud.state = 'err'; }
   } catch (e) { dirty = true; cloud.state = 'err'; } busy = false; if (again) { again = false; if (cloud.state === 'ok') await flush(true); }
 }
 export function signOut() { cloud.code = null; cloud.state = 'local'; cloud.rev = 0; try { localStorage.removeItem(ID); } catch (e) {} }
@@ -30,5 +31,5 @@ async function claudeInit(newer) {
   try { const c = window.claude; cloud.state = 'wait'; const [db, user] = await Promise.all([c.use('db'), c.use('user')]), id = user && await user.id(); if (!db || !id) { cloud.state = 'local'; return; } const d = db.doc('data/users/' + id + '/save'), s = await d.get(); if (!s.exists && s.metadata?.fromCache) { cloud.state = 'err'; return; }
     if (s.exists) { let o = null; try { o = clean(JSON.parse(s.data().json)); } catch (e) {} if (o && o.t > S.t) await newer(o); } doc = d; cloud.state = 'ok'; if (S.t) { dirty = true; flush(true); } } catch (e) { cloud.state = 'local'; }
 }
-export const code = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+export const code = () => btoa(unescape(encodeURIComponent(JSON.stringify(snap()))));
 export function fromCode(t) { const o = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); if (![1, 2].includes(o?.v)) throw 0; setState(o); save(); }

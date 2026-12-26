@@ -340,7 +340,7 @@ if __name__=='__main__':
         fr=[[SP[k](a,i).rgba() for i in range(n)] for a,n in(('swim',8),('bite',4),('fight',6))]; al=np.max([f[...,3] for r in fr for f in r],0)>8; ys,xs=np.where(al); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; w,h=x1-x0,y1-y0; sh=np.zeros((h*3,w*8,4),np.uint8)
         for y,r in enumerate(fr):
             for x,f in enumerate(r): sh[y*h:y*h+h,x*w:x*w+w]=f[y0:y1,x0:x1]
-        im=Image.fromarray(sh); im=im.quantize(120,method=Image.Quantize.FASTOCTREE,dither=0) if w*h>9000 else im; im.save(f'../public/assets/fish/{k}.png'); return k,dict(w=int(w),h=int(h),swim=8,bite=4,fight=6)
+        im=Image.fromarray(sh); im=im.quantize(120,method=Image.Quantize.FASTOCTREE,dither=0) if w*h>9000 else im; im.save(f'../game/assets/fish/{k}.png'); return k,dict(w=int(w),h=int(h),swim=8,bite=4,fight=6)
     globals()['one']=one
     with Pool(2) as P: res=P.map(one,only,chunksize=1) if False else [one(k) for k in only]
-    meta=json.load(open('../public/assets/fish/fish.json')); meta.update(dict(res)); json.dump(meta,open('../public/assets/fish/fish.json','w'),separators=(',',':'))
+    meta=json.load(open('../game/assets/fish/fish.json')); meta.update(dict(res)); json.dump(meta,open('../game/assets/fish/fish.json','w'),separators=(',',':'))

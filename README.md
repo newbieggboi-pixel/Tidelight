@@ -9,3 +9,9 @@
 - `tools/` สคริปต์วาดภาพ และ `sim2.mjs` จำลองสมดุลการสู้ปลา
 
 เปิดในเครื่อง: `python3 -m http.server -d public`
+
+## รุ่น 3
+- `data/fish3.js` ปลาเพิ่มบ่อละ 8 ชนิด + คริสต์มาส 12, `data/bosses.js` บอส 7 ตัว, `data/deco.js` ของแต่ง, `data/trip.js` พร/จุดลับ/เหตุการณ์สุ่ม, `data/xmas.js` ด่านคริสต์มาส (แก้วันเปิด-ปิดที่ `XMAS`)
+- `js/trip.js` เที่ยวแบบ roguelite, `js/net.js` ห้องเพื่อนผ่าน Supabase Realtime + เทรด, `js/ui2.js` หน้าต่างใหม่
+- `server/002_rooms_and_trades.sql` ฟังก์ชัน `tl_room`, `tl_trade`, `tl_trade_end`
+- `tools/simboss.mjs` จำลองสมดุลบอส

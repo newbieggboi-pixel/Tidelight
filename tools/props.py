@@ -1,6 +1,6 @@
 import json; from scene import *
 WD=R('#2c1a1c #4d2e27 #774a35 #a56f48 #cf9d68 #edcb93'); SK=R('#a85f45 #df9a72 #f8c79c #ffe3c0'); HAT=R('#8a5a24 #c98f3c #edc168 #ffe6a0'); COAT=R('#8a4a10 #d98a1a #f9bf35 #ffe277'); TEAL=R('#0f4a56 #1c8285 #43bdaa #98ecd0'); HAIR=R('#2c1a1f #55303a #7d4a45'); ST=R('#2b2f45 #4a536e #75839b #a7b5bf #dbe4df'); PL=R('#8d6e5c #c7a583 #ecd6ad #fff3d2'); SL=R('#22324f #35527a #5480a8 #86b4cd #c5e6e8')
-def man(pose,f):
+def man(pose,f,hat=1):
     im=Img(56,56); bob=(0,0,1,1)[f]; x,y=27,30+bob; 
     im.tube([(x-3,50),(x+6,48),(x+13,51)],lambda s:4.2-.8*s,sw(R('#27304f #3f4f78 #6a80a8'),.55,0)); im.ell(x+15,50,4,3,R('#5a2f22 #8f5235 #c98755'))
     im.patch([(x-7,y+5),(x+7,y+5)],[(x-10,52),(x+9,52)],lambda S,T,a,b:ramp(COAT,.85-.4*np.abs(S-.6)-.2*T-.25*(np.abs(S-.62)<.05),a,b,.4))
@@ -12,7 +12,8 @@ def man(pose,f):
     if pose=='happy': im.ell(x+6,y+1.5,2,1.6,hx('#8a2f35'))
     else: im.dot(x+5,y+1,'#8a3f35'); im.dot(x+6,y+1,'#8a3f35')
     im.tube([(x-8,y+5),(x+1,y+7),(x+8,y+5)],lambda s:2.6,lambda S,V,a,b:ramp(TEAL,.65-.3*V-.2*(((S*5)%1)<.25),a,b,.3)); w=(0,1,2,1)[f]; im.tube([(x-8,y+5),(x-13,y+7+w*.5),(x-17,y+6+w)],lambda s:2.4-.6*s,sw(TEAL,.6,-.1,.2,3))
-    im.ell(x+1,y-8.5,15.5,3.8,HAT,bias=.05); im.tube([(x-13,y-7),(x+1,y-5.6),(x+15,y-7)],lambda s:.6+0*s,HAT[0]); im.ell(x,y-12.5,8,6,HAT); im.fill((im.grid()[1]>=y-11)&(im.grid()[1]<=y-9.5)&(np.abs(im.grid()[0]-x)<8),hx('#d8403e')); [im.tube([(x-9+k*5,y-9),(x-11+k*6,y-7.5)],lambda s:.5,HAT[1]) for k in range(5)]
+    if not hat: im.ell(x-1,y-8,8.6,5.4,HAIR); im.tube([(x-7,y-8),(x+1,y-11),(x+9,y-7)],lambda s:2.6,lambda S,V,a,b:ramp(HAIR,.75-.3*V,a,b)); im.tube([(x+4,y-9),(x+9,y-6)],lambda s:1.6,HAIR[1])
+    if hat: im.ell(x+1,y-8.5,15.5,3.8,HAT,bias=.05); im.tube([(x-13,y-7),(x+1,y-5.6),(x+15,y-7)],lambda s:.6+0*s,HAT[0]); im.ell(x,y-12.5,8,6,HAT); im.fill((im.grid()[1]>=y-11)&(im.grid()[1]<=y-9.5)&(np.abs(im.grid()[0]-x)<8),hx('#d8403e')); [im.tube([(x-9+k*5,y-9),(x-11+k*6,y-7.5)],lambda s:.5,HAT[1]) for k in range(5)]
     ar=lambda P:(im.tube(P,lambda s:3.1-.5*s,lambda S,V,a,b:ramp(COAT,.7-.3*V-.35*(S>.88),a,b,.3)),im.ell(P[-1][0]+.5,P[-1][1],2.4,2.4,SK))
     if pose=='hold': ar([(x-3,y+9),(x+3,y+14),(x+11,y+10)])
     if pose=='reel': a=f/4*2*pi; ar([(x-3,y+9),(x+3,y+14),(x+11,y+9)]); im.ell(x+15,y+11,2.6,2.6,ST); im.dot(x+15+np.cos(a)*2.4,y+11+np.sin(a)*2.4,'#ffffff')
@@ -140,7 +141,7 @@ def harbor():
 def men():
     P=['hold','reel','wind','happy']; o=np.zeros((56*4,56*4,4),np.uint8)
     for r_,p in enumerate(P):
-        for f in range(4): o[r_*56:r_*56+56,f*56:f*56+56]=man(p,f).rgba()
+        for f in range(4): o[r_*56:r_*56+56,f*56:f*56+56]=man(p,f,0).rgba()
     Image.fromarray(o).save(A+'angler.png')
 if __name__=='__main__':
     for f in (sys.argv[1:] or ['men','rods','boats','fx','icons','harbor']): globals()[f]()

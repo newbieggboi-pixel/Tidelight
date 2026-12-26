@@ -9,8 +9,10 @@ export const RARITY = {
   rare:      { name: 'Rare',      th: 'หายาก',   color: '#5cc4ff', w: 25, shy: .75 },
   epic:      { name: 'Epic',      th: 'หายากมาก', color: '#d490ff', w: 12, shy: .7 },
   legendary: { name: 'Legendary', th: 'ตำนาน',   color: '#ffc93c', w: 3.2, shy: .75 },
-  mythic:    { name: 'Mythic',    th: 'เทพนิยาย', color: '#ff6f8b', w: 1.6, shy: .7 }
+  mythic:    { name: 'Mythic',    th: 'เทพนิยาย', color: '#ff6f8b', w: 1.6, shy: .7 },
+  boss:      { name: 'BOSS',      th: 'บอส',      color: '#ff5a4a', w: 0, shy: 1 }
 };
+import { MORE, GLOW3 } from './fish3.js';
 const HAND = [
   { id: 'minnow', name: 'ปลาซิวใบไผ่', rarity: 'common', zone: 'pond', tier: 0, time: 'any', len: 9, kg: .05, price: 14, move: 'dart', school: 4,
     bait: { worm: 1, dough: 1, shrimp: .5 }, bite: { nibble: [0, 1], gap: .45, win: 1.25, fake: 0 },
@@ -198,19 +200,19 @@ const ROWS = {
   ['stareater','ปฐมมัจฉา ผู้กลืนดวงดาว',M,2,'any','@meteor',9900,999000,'slow','titan','star abyss.6','ปลาตัวแรกของโลก ดาวตกทุกดวงคือมื้อเย็นของมัน','ดาวตกไม่ได้หายไปไหน มีบางสิ่งรออยู่ก้นร่องลึก'],
  ]
 };
-const ZN = { pond: [.42, 22, 0], reef: [1.2, 95, 1], sea: [3.2, 290, 2], ice: [5.4, 620, 3], deep: [8.4, 1250, 4], trench: [12, 2600, 5] };   // [แรงฐาน, ราคาฐาน, ลำดับ]
+export const ZN = { pond: [.42, 22, 0], reef: [1.2, 95, 1], sea: [3.2, 290, 2], ice: [5.4, 620, 3], deep: [8.4, 1250, 4], trench: [12, 2600, 5], xmas: [.42, 100, 2] };   // [แรงฐาน, ราคาฐาน, ลำดับ]
 const RK = { common: [.8, 1, 0], uncommon: [1, 1.6, 1], rare: [1.35, 3.6, 2], epic: [1.75, 8, 3], legendary: [2.1, 20, 4], mythic: [2.5, 45, 5] };
 const KD = { steady: [22, [2.8, 4.4], .55, 1.55, .45, .95], dart: [52, [1.6, 2.7], .5, 1.65, .42, .85], dive: [44, [2, 3.2], .9, 1.55, .5, 1.15], shy: [44, [2, 3.2], .8, 1.6, .5, 1.05], inflate: [26, [2.2, 3.4], 1.25, 1.6, .5, 1.15], glide: [54, [2.4, 3.6], 1.4, 1.4, .55, 1.15], stopgo: [22, [1.6, 2.4], 1, 1.5, .55, 1.55], jump: [84, [1.5, 2.5], .85, 1.6, .5, 1.1], ink: [56, [1.8, 2.8], 1.05, 1.55, .5, 1.25], titan: [60, [2.1, 3.3], 1.3, 1.5, .62, 1.45] };
 const TM = [1, 1.35, 1.8], TP = [1, 1.3, 1.7], SEA = ['spring', 'summer', 'autumn', 'winter'];
 function make(zone, [id, name, rarity, tier, time, cond, len, kg, move, kind, baits, desc, clue]) {
   const [zp, zc, zi] = ZN[zone], [rp, rc, ri] = RK[rarity], [speed, every, burst, mul, tell, rest] = KD[kind]; const sure = kind === 'jump' || kind === 'stopgo';
-  const f = { id, name, rarity, zone, tier, time, len, kg, move, desc, clue, price: Math.round(zc * TP[tier] * rc / 5) * 5, school: ri ? 1 : kg < 2 ? 4 : 2, bait: Object.fromEntries(baits.split(' ').map(b => { const m = b.match(/^([a-z]+)(\.\d+)?$/); return [m[1], m[2] ? +m[2] : 1]; })),
+  const f = { id, name, rarity, zone, tier, time, len, kg, move, desc, clue, price: Math.round(zc * TP[tier] * rc / 5) * 5, rel: TP[tier] * rc, school: ri ? 1 : kg < 2 ? 4 : 2, bait: Object.fromEntries(baits.split(' ').map(b => { const m = b.match(/^([a-z]+)(\.\d+)?$/); return [m[1], m[2] ? +m[2] : 1]; })),
     bite: { nibble: sure ? [0, 1] : [1, 2 + (ri > 0 && ri < 4 ? 1 : 0)], gap: .45 + .1 * ri, win: Math.max(.66, 1.12 - .09 * ri), fake: sure ? 0 : [0, .08, .18, .28, .2, .2][ri] },
     fight: { kind, pull: +(zp * TM[tier] * rp).toFixed(2), speed, sta: +(6 + 1.9 * ri + .9 * zi).toFixed(1), every, burst, mul, tell, rest } };
   if (cond[0] === '@') f.event = cond.slice(1); else if (SEA.includes(cond)) f.season = cond; else if (cond) f.weather = cond;
-  if (kind === 'shy') f.lightShy = true; const g = GLOW[id]; if (g) f.glow = g; return f;
+  if (kind === 'shy') f.lightShy = true; const g = GLOW[id] || GLOW3[id]; if (g) f.glow = g; return f;
 }
 const GLOW = { firefly: '#d9f77c', bolt: '#fff6b8', naga: '#ffe58a', lampjelly: '#ffe9a0', siren: '#ff8fe0', starsquid: '#d8b0ff', stormmarlin: '#ffe58a', leviathan: '#7ff0e0', crystaljelly: '#bff4ff', prismsquid: '#cfc4ff', auroraray: '#8dffee', pearl: '#ffffff', aurorasalmon: '#b08aff', tinylamp: '#8dffee', hatchet: '#93e4ea', viper: '#5fa0ff', crownjelly: '#ff8a5a', violetangler: '#ff8fce', pouch: '#ff9fc0', blackdragon: '#ff5a4a', wraith: '#dff6ff', clockwork: '#5fffe8', vampire: '#ff6a8a', glasshead: '#d9f77c', goldeye: '#ffd95e', dumbo: '#ff9fd8', nautil: '#ffe9c0', ember: '#ff8a3a', glowbone: '#25dcd0', meteorite: '#b99aff', blindlamp: '#ffd95e', shadowray: '#ff5a3a', fortress: '#7affd9', eclipsenaut: '#ffb03a', youngkraken: '#ff8fe0', amethyst: '#ff9fff', magmadragon: '#ff8a3a', bonewhale: '#dff6e8', warlord: '#ffd95e', kraken: '#ffb03a', stareater: '#d79aff', plesio: '#8eedcb', maskeel: '#ff8fce' };
-export const ZONE_ORDER = Object.keys(ZN);
-export const FISH = ZONE_ORDER.flatMap(z => [...HAND.filter(f => f.zone === z), ...ROWS[z].map(r => make(z, r))].sort((a, b) => RK[a.rarity][2] - RK[b.rarity][2] || a.tier - b.tier));
+export const ZONE_ORDER = Object.keys(ZN);   // xmas อยู่ท้ายสุด เป็นด่านแยก ไม่นับเป็นด่านหลัก
+export const FISH = ZONE_ORDER.flatMap(z => [...HAND.filter(f => f.zone === z), ...(ROWS[z] || []).concat(MORE[z]).map(r => make(z, r))].sort((a, b) => RK[a.rarity][2] - RK[b.rarity][2] || a.tier - b.tier));
 export const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));

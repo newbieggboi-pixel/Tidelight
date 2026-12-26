@@ -3,12 +3,12 @@ F=[('idle',-62,0),('wind',-128,-6),('throw',-14,-4),('b1',-58,9),('b2',-55,19),(
 J=lambda n:RP[n]
 RD_=[('bamboo','tan','brown','silver','nodes'),('jadeite','green','brown','silver','wrap'),('ocean','blue','navy','silver','wave'),('nightf','violet','black','silver','star1'),('sun','orange','red','gold','sun'),
  ('dragon','teal','red','gold','dragon'),('frost','ice','navy','silver','ice'),('abyss','abyss','purple','cyan','lamp'),('storm','navy','gold','gold','bolt'),('cosmos','purple','gold','magenta','cosmos'),
- ('coralsong','pink','teal','gold','coral'),('moonblade','silver','navy','ice','moon'),('seasons','leaf','brown','gold','season'),('starfall','magenta','navy','gold','comet')]
+ ('coralsong','pink','teal','gold','coral'),('moonblade','silver','navy','ice','moon'),('seasons','leaf','brown','gold','season'),('starfall','magenta','navy','gold','comet'),('candy','white','red','green','candy'),('xstar','green','red','gold','xtree')]
 def rod(spec,s,W,H,ox,oy,L,ang,bend,big=0):
     n,c,h,rl,orn=spec; C,Hh,Rl=J(c),J(h),J(rl); im=Img(W,H); a_=np.radians(ang); P=[(ox,oy)]
     for t in np.linspace(0,1,9)[1:]: k=a_+np.radians(bend)*t**2*2.2; P.append((P[-1][0]+np.cos(k)*L/8,P[-1][1]+np.sin(k)*L/8))
     at=lambda t:(np.interp(t*8,range(9),[p[0] for p in P]),np.interp(t*8,range(9),[p[1] for p in P])); dr=lambda t:(lambda p,q:np.arctan2(q[1]-p[1],q[0]-p[0]))(at(max(0,t-.04)),at(min(1,t+.04))); nm=lambda t,o:(at(t)[0]-np.sin(dr(t))*o,at(t)[1]+np.cos(dr(t))*o)
-    th=1.9*s; body=lambda S,V,x,y:ramp(C,.72-.34*V-.24*(((S*12)%1)<.16)*(orn=='nodes')-.2*(((S*22+V*.5)%1)<.3)*(orn in('wrap','dragon'))+.2*np.sin(S*30)*(orn=='wave'),x,y,.3)
+    th=1.9*s; body=lambda S,V,x,y:ramp(C,.72-.34*V-.24*(((S*12)%1)<.16)*(orn=='nodes')-.2*(((S*22+V*.5)%1)<.3)*(orn in('wrap','dragon'))+.2*np.sin(S*30)*(orn=='wave'),x,y,.3) if orn!='candy' else np.where((((S*14+V*.35)%1)<.5)[...,None],ramp(RP['red'],.75-.35*V,x,y),ramp(RP['white'],.9-.3*V,x,y))
     # ornament behind
     if orn=='coral':
         for k,t in enumerate(np.linspace(.12,.8,7)): x,y=at(t); g=1-t*.55; b0=dr(t)+(-1 if k%2 else 1)*1.0; e=(x+np.cos(b0)*8*s*g,y+np.sin(b0)*8*s*g); im.tube([(x,y),e],lambda z:1.5*s*g*(1-z*.4),C[2]); [im.tube([((x+e[0])/2,(y+e[1])/2),((x+e[0])/2+np.cos(b0+o)*5*s*g,(y+e[1])/2+np.sin(b0+o)*5*s*g)],lambda z:.9*s*g,C[3]) for o in(-.8,.8)]; im.ell(e[0],e[1],1.5*s*g,1.5*s*g,C[4])
@@ -31,6 +31,10 @@ def rod(spec,s,W,H,ox,oy,L,ang,bend,big=0):
         im.fill((im.a>0)&((im.grid()[0]*7+im.grid()[1]*13)%23==0),hx('#ffffff'))
     if orn=='moon': x,y=at(.2); gx,gy=im.grid(); m=(np.hypot(gx-x,gy-y)<9*s)&(np.hypot(gx-x-4*s,gy-y-3*s)>8*s); im.fill(m,ramp(J('white'),.95-(gy-y)/(20*s),gx,gy)); im.ell(X,Y,2*s,2*s,J('white'))
     if orn=='comet': x,y=at(.16); im.polyf([(x+np.cos(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s,y+np.sin(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s) for k in range(10)],J('gold')[3]); im.ell(x,y,2.4*s,2.4*s,J('yellow')[4]); [im.ell(*nm(t,np.sin(t*30)*2.6*s),1.3*s*(1.1-t*.6),1.3*s*(1.1-t*.6),J(('gold','magenta','cyan')[k%3])[4]) for k,t in enumerate(np.linspace(.3,.95,10))]
+    if orn=='candy': x,y=at(.12); im.tube([(x-5*s,y+2*s),(x-7*s,y-8*s),(x+1*s,y-12*s),(x+5*s,y-5*s)],lambda z:1.9*s,lambda S,V,X,Y:np.where((((S*6)%1)<.5)[...,None],RP['red'][2],RP['white'][3])); im.ell(x,y,3*s,3*s,RP['green'],bias=.1); [im.ell(x+o*3*s,y+1*s,1.4*s,1.4*s,RP['red']) for o in(-1,1)]
+    if orn=='xtree':
+        for k,t in enumerate(np.linspace(.12,.9,12)): a,b=nm(t,(-1)**k*(6.5-5.5*t)*s); im.polyf([nm(t-.03,0),(a,b),nm(t+.05,0)],RP['green'][2+k%2]); im.ell(a,b,1.3*s*(1.1-t*.6),1.3*s*(1.1-t*.6),RP[('red','gold','cyan')[k%3]][3])
+        x,y=at(.1); im.polyf([(x+np.cos(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s,y+np.sin(k*pi/5-pi/2)*(8 if k%2==0 else 3.6)*s) for k in range(10)],RP['gold'][3]); im.ell(X,Y,2.2*s,2.2*s,RP['gold'],bias=.2)
     if orn in('ice','coral'): im.ell(*at(.1),2.8*s,2.8*s,J('cyan' if orn=='coral' else 'white'),bias=.15)
     im.outline(.32); return im,(X,Y)
 W=112; ox,oy=42,78; tips=[]; sh=np.zeros((W*len(RD_),W*len(F),4),np.uint8); BW,BH=236,132; bs=np.zeros((BH*2*0+BH*len(RD_),BW,4),np.uint8)
