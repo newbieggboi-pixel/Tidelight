@@ -1,5 +1,5 @@
 // หน้าบัญชี (แนวตั้ง พิมพ์ง่าย): ตั้งไอดี ล็อกอิน เชื่อม Google เปลี่ยนรหัส | การตรวจทั้งหมดอยู่ที่เซิร์ฟเวอร์
-import { CLOUD } from '../data/config.js';
+import { CLOUD } from '../data/config.js?v=8';
 const $ = i => document.getElementById(i), ID = 'tidelight.guest', KEY = 'tidelight.save', get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => localStorage.setItem(k, JSON.stringify(v)), del = k => localStorage.removeItem(k);
 const post = async (u, b) => { const r = await fetch(CLOUD.url + u, { method: 'POST', signal: AbortSignal.timeout?.(20000), headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error(r.status); return r.json(); }, rpc = (f, b) => post('/rest/v1/rpc/' + f, b);
 const pretty = c => c.slice(0, 4) + '-' + c.slice(4).match(/.{1,5}/g).join('-'), mine = () => get(ID)?.code || null, caught = () => get(KEY)?.st?.caught | 0;

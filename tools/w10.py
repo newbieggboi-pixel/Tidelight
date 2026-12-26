@@ -11,14 +11,14 @@ with sync_playwright() as p:
     def dev(gg=False,w=390,h=844):
         c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True,is_mobile=True)
         c.route('**/fonts.g*/**',lambda r:r.abort()); c.route('https://twnyilioisqvnpcrcsiw.supabase.co/**',rpc); c.route('**/functions/v1/**',fn); c.route('**/gsi/client',lambda r:r.fulfill(content_type='text/javascript',body=GSI))
-        if gg: c.route('**/data/config.js',lambda r:r.fulfill(content_type='text/javascript',body=open('/home/claude/fish/game/data/config.js').read().replace("google: ''","google: 'cid.apps'")))
+        c.route('**/data/config.js*',lambda r:r.fulfill(content_type='text/javascript',body=open('/home/claude/fish/game/data/config.js').read().replace(__import__('re').search(r"google: '[^']*'",open('/home/claude/fish/game/data/config.js').read()).group(0),"google: 'cid.apps'")))
         return c
     def game(c):
         g=c.new_page(); g.on('pageerror',lambda e:er.append(str(e)[:200])); g.goto('http://localhost:8123/index.html#dev'); g.wait_for_selector('#go:not([hidden])'); g.wait_for_timeout(500); return g
     S=lambda g:g.evaluate("[dev.S.st.caught,dev.S.coins,dev.SV.cloud.state,dev.SV.cloud.code]"); back=lambda g:(g.wait_for_selector('#go:not([hidden])',timeout=15000),g.wait_for_timeout(500),g.goto('http://localhost:8123/index.html?x=%d#dev'%time.time_ns()),g.wait_for_selector('#go:not([hidden])',timeout=15000),g.wait_for_timeout(700))
     # เครื่อง 1: Guest เล่นแล้วตั้งไอดี
     c1=dev(); g=game(c1); g.screenshot(path=P+'a0.png'); g.tap('#go'); g.wait_for_timeout(600); g.fill('#cn','น้ำ'); g.tap('[data-a=made]'); g.wait_for_timeout(1200); g.evaluate("dev.S.st.caught=21;dev.S.coins=777;dev.S.dex.minnow={n:21,s:1};dev.SV.save()"); g.evaluate("dev.U.close();dev.U.open(dev.U.cogView)"); g.wait_for_timeout(200); g.screenshot(path=P+'a1.png')
-    g.tap('[data-a=login]'); g.wait_for_selector('#me:not([hidden])'); g.wait_for_timeout(300); g.screenshot(path=P+'b1.png',full_page=True); ok('ไม่มีปุ่ม Google ถ้ายังไม่ตั้งค่า',not g.locator('#gg').is_visible())
+    g.tap('[data-a=login]'); g.wait_for_selector('#me:not([hidden])'); g.wait_for_timeout(300); g.screenshot(path=P+'b1.png',full_page=True); ok('มีปุ่ม Google', g.locator('#gg').is_visible())
     g.fill('#u1','ab'); g.fill('#p1','secret123'); g.tap('#mk button.go'); g.wait_for_timeout(300); ok('ไอดีสั้นเตือน',g.inner_text('#msg').startswith('ไอดีใช้ได้')); g.fill('#u1','Nam_01'); g.tap('#mk button.go'); g.wait_for_timeout(600); print(g.inner_text('#msg')); g.screenshot(path=P+'b2.png',full_page=True); ok('สถานะเป็นผู้เล่นล็อกอิน','ผู้เล่นล็อกอิน' in g.inner_text('#info'))
     g.tap('header a'); back(g); s1=S(g); ok(f'กลับเกม เซฟเดิม {s1[:3]}',s1[:3]==[21,777,'ok'])
     # เครื่อง 2: ล็อกอินด้วยไอดี (เครื่องใหม่) ผ่านปุ่มหน้าแรก
