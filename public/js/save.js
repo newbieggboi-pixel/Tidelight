@@ -1,7 +1,8 @@
 // เซฟ 2 ชั้น: ในเครื่องทันที + คลาวด์
 // เว็บสาธารณะใช้ Supabase (บัญชี Guest + รหัสกู้คืน) | ใน claude.ai ใช้ฐานข้อมูลของหน้าเกม
 import { S, N, setState, clean } from './state.js'; import { CLOUD } from '../data/config.js';
-const KEY = 'tidelight.save', ID = 'tidelight.guest'; let busy = false, dirty = false, last = 0, doc = null, onConflict = null; export const watch = f => { onConflict = f; };
+const P2 = location.hash === '#p2' ? '.p2' : '', KEY = 'tidelight.save' + P2, ID = 'tidelight.guest' + P2;   // เปิดด้วย #p2 = โปรไฟล์ที่สองในเบราว์เซอร์เดียวกัน (ไว้ทดสอบห้องเพื่อน)
+ let busy = false, dirty = false, last = 0, doc = null, onConflict = null; export const watch = f => { onConflict = f; };
 export const cloud = { state: 'local', code: null, rev: 0, name: '' };   // local | wait | ok | err
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 export const inClaude = () => !!window.claude?.use;

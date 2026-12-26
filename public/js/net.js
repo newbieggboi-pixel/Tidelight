@@ -48,7 +48,7 @@ function take(ev, o) {
 }
 export const say = t => { t = str(t, 60).trim(); if (!t) return; send('ch', { t }); R.log.push([S.name || cloud.name || 'ฉัน', t, 1]); R.log = R.log.slice(-30); R.me = { t, until: performance.now() + 5000 }; };
 export const goalNeed = () => 6 * (N.mates + 1) + 4;
-function bump() { R.goal.n++; if (R.goal.n >= goalNeed()) { R.goal = { n: 0, k: R.goal.k + 1 }; on.goal?.(); } lastKey = ''; }
+function bump() { if (!N.mates) return; R.goal.n++; if (R.goal.n >= goalNeed()) { R.goal = { n: 0, k: R.goal.k + 1 }; on.goal?.(); } lastKey = ''; }
 export function caught(id, s) { if (!N.on) return; send('ct', { f: id, s: +s.toFixed(3) }); if (isHost()) bump(); }
 export const aid = p => send('aid', { to: p.i }); export const visit = p => send('aqr', { to: p.i });
 // ---------- เทรด: ตกลงกันในห้อง แล้วให้เซิร์ฟเวอร์จับคู่ข้อเสนอ ปลาถูกพักไว้ (S.esc) จนรู้ผลจริง จึงไม่หายและไม่ซ้ำ
