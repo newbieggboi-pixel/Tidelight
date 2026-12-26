@@ -1,7 +1,7 @@
 // โหลดภาพจาก assets/ : ภาพกลางโหลดครั้งเดียว ส่วนฉากและปลาโหลดทีละโซน (ประหยัดหน่วยความจำมือถือ)
 import { FISH } from '../data/fish.js'; import { ZONE } from '../data/zones.js';
 export const img = {}, meta = {}, icon = {}; const thumbs = {}, shades = {};
-const V = '?v=4'; const loadImg = (k, src) => new Promise((ok, no) => { if (img[k]) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่สำเร็จ: ' + src)); i.src = src + V; });
+const V = '?v=5'; const loadImg = (k, src) => new Promise((ok, no) => { if (img[k]) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่สำเร็จ: ' + src)); i.src = src + V; });
 const loadJson = async (k, src) => { if (meta[k]) return; const r = await fetch(src + V); if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ: ' + src); meta[k] = await r.json(); };
 const run = async (jobs, step) => { let n = 0; const one = async j => { try { await j(); } catch (e) { await new Promise(r => setTimeout(r, 700)); await j(); } step?.(++n / jobs.length); }; await Promise.all(jobs.map(one)); };
 export async function loadAll(step) {

@@ -85,8 +85,8 @@ reindeer=over(mk(150,22,'drop','brown','bone',f='red',tail='fan',dor='plume',pec
 giftsled=mk(150,36,'box','red','gold',f='gold',tail='trident',dor='sail',pec='big',p=[('bars','gold',46),('lines','gold',9)],ex=[('crown','gold',1.),('belt','cyan')],eye_=(4.6,.13,.2),ts=.6),
 angel=mk(180,20,'torp','white','gold',f='gold',tail='veil',dor='plume',anal=3,pec='wing',p=[('stars','gold',9)],ex=[('wing2',),('crown','gold',1.2),('belt','gold')],eye_=(4,.08,.2),ts=1.3,e2='#4f8eea'),
 # บอส
-b_pond=mk(236,46,'big','brown','tan',f='green',tail='round',dor='spikes',pec='lobe',anal=2,p=[('cow','green',24)],ex=[('whisk','tan',1.6),('crown','gold',1.),('fur','green'),T],eye_=(6,.13,.4),ts=.6,op=(.24,.2,.5),e2='#ffd95e'),
-b_reef=mk(250,54,'hump','pink','tan',f='orange',tail='fan',dor='spikes',pec='wing',anal=1,p=[('plates','pink',26)],ex=[('antler','orange'),('leafs','magenta'),('crown','gold',1.),T],eye_=(7,.13,.2),ts=.55,op=(.16,.3,.5),e2='#8dffee'),
+# ใช้ภาพจาก bossimport.py แทน: b_pond=mk(236,46,'big','brown','tan',f='green',tail='round',dor='spikes',pec='lobe',anal=2,p=[('cow','green',24)],ex=[('whisk','tan',1.6),('crown','gold',1.),('fur','green'),T],eye_=(6,.13,.4),ts=.6,op=(.24,.2,.5),e2='#ffd95e'),
+# ใช้ภาพจาก bossimport.py แทน: b_reef=mk(250,54,'hump','pink','tan',f='orange',tail='fan',dor='spikes',pec='wing',anal=1,p=[('plates','pink',26)],ex=[('antler','orange'),('leafs','magenta'),('crown','gold',1.),T],eye_=(7,.13,.2),ts=.55,op=(.16,.3,.5),e2='#8dffee'),
 b_sea=mk(310,48,'shark','navy','white',f='navy',tail='shark',dor='sail',pec='big',p=[('veins','yellow',34)],ex=[('horn','yellow',.8),('horns','yellow',.6),T],eye_=(6,.1,.2),ts=1.,op=(.18,.45,.62),e2='#ffd95e'),
 b_ice=mk(310,58,'big','ice','white',f='blue',tail='trident',dor='spikes',pec='lobe',p=[('plates','ice',30)],ex=[('ice','ice'),('tusk',None,1.4),('horns','blue',.8),('fur','white')],eye_=(7,.12,.35),ts=.6,op=(.16,.25,.5),e2='#ff735a'),
 b_deep=squid(330,56,'black','cyan',arm=11,mantle=.4,web=1,ears=1,spots='cyan',e2='#ff735a'),
