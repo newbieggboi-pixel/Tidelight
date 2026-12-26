@@ -1,8 +1,8 @@
 from w5 import *; from statdb import q   # ท่าเดิน + เดินไปร้าน
 with sync_playwright() as p:
     q("delete from game.signups"); b=p.chromium.launch(); er=[]; pg=page(b,w=844,h=390,er=er); W=pg.wait_for_timeout; pg.evaluate(OFF,True); pg.evaluate(R)
-    pg.evaluate("""async()=>{const A=await import('/js/avatar.js'),d=document.createElement('canvas');d.id='zz';d.width=56*12;d.height=72*4;d.style='position:fixed;inset:0;z-index:99;background:#8a5a3a;image-rendering:pixelated;width:1344px;height:576px';const x=d.getContext('2d');
-      for(let o=0;o<12;o++){const l=[o%2,[1,0,3,4,2,5][o%6],[0,2,5,7,10,3,6,1,8,11,2,12][o],(o*2)%13,0,0,0,0,o,[3,8,12,5,6,7,11,5,0,5,0,0][o],[9,3,8,3,12,3,10,3,4,12,0,0][o],[8,0,8,8,8,5,2,7,0,0,0,0][o]];const s=A.standOf(l,false,5);for(let f=0;f<4;f++)x.drawImage(s,f*56,0,56,72,o*56,f*72,56,72)}document.body.append(d)}"""); W(200); pg.set_viewport_size({'width':1344,'height':576}); pg.locator('#zz').screenshot(path=P+'wk1.png'); pg.evaluate("zz.remove()"); pg.set_viewport_size({'width':844,'height':390}); W(300)
+    pg.evaluate("""async()=>{const A=await import('/js/avatar.js'),C=(await import('/data/style.js')).CAST,d=document.createElement('canvas');d.id='zz';d.width=56*12;d.height=72*4;d.style='position:fixed;inset:0;z-index:99;background:#8a5a3a;image-rendering:pixelated;width:1344px;height:576px';const x=d.getContext('2d');
+      for(let o=0;o<12;o++){const l=C[o].l,s=(()=>{const c=document.createElement('canvas');c.width=256;c.height=92;for(let f=0;f<4;f++)c.getContext('2d').drawImage(A.cell(l,5,f),f*64,0);return c})();for(let f=0;f<4;f++)x.drawImage(s,f*56,0,56,72,o*56,f*72,56,72)}document.body.append(d)}"""); W(200); pg.set_viewport_size({'width':1344,'height':576}); pg.locator('#zz').screenshot(path=P+'wk1.png'); pg.evaluate("zz.remove()"); pg.set_viewport_size({'width':844,'height':390}); W(300)
     pg.tap('#go'); W(900); pg.evaluate("document.querySelector('[data-a=shut]')?.click()"); W(2600); ks=[]
     def tap(k): pg.evaluate(f"document.querySelector('.hb[data-k={k}]').click()")
     for k in('shop','museum','quest','bed','sell','merch'):

@@ -8,7 +8,7 @@ let W0 = 0, inset = [0, 0, 0, 0];
 function layout() {
   const w = innerWidth, h = innerHeight; if (SC.typing() && w === W0) return SC.kb(); W0 = w; SC.base(h);                 // แป้นพิมพ์เปิดอยู่: ไม่ย่อทั้งเกม
   const rot = h > w * 1.05, a = $('app'), was = W + 'x' + H; W = rot ? h : w; H = rot ? w : h; a.style.width = W + 'px'; a.style.height = H + 'px'; a.classList.toggle('rot', rot); a.classList.toggle('nar', W / H < 2.05); a.style.transform = rot ? `translateX(${w}px) rotate(90deg)` : 'none';
-  const f = Math.max(11.5, Math.min(Math.max(22, H / 44), W / 54, H / 23.5)); document.documentElement.style.fontSize = f + 'px'; a.classList.toggle('low', H / f < 21); a.classList.toggle('tall', H / f > 30); const c = getComputedStyle($('hud')); inset = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['padding' + k]) || 0); R.resize(W, H, mode !== 'fish'); place = 3; if (was !== W + 'x' + H && U.isOpen() && U.view) U.redraw();
+  const f = Math.max(11.5, Math.min(Math.max(22, H / 44), W / 54, H / 23.5)); document.documentElement.style.fontSize = f + 'px'; document.documentElement.style.setProperty('--vh', H + 'px'); a.classList.toggle('low', H / f < 21); a.classList.toggle('tall', H / f > 30); const c = getComputedStyle($('hud')); inset = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['padding' + k]) || 0); R.resize(W, H, mode !== 'fish'); place = 3; if (was !== W + 'x' + H && U.isOpen() && U.view) U.redraw();
 }
 SC.init(layout);
 const told = new Set(); let mk = merchant().on ? merchant().k : 0, need0 = 0, idleT = 0, evk = null, place = 0, busySail = false; addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
