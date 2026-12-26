@@ -1,25 +1,24 @@
 -- สถิติผู้เล่น: ตารางแยกทั้งหมด อ่านอย่างเดียวจาก game.players ไม่แก้ตารางเซฟหรือฟังก์ชัน tl_save / tl_load
 create table game.staff (player uuid primary key references game.players(id) on delete cascade, role text not null check (role in ('admin','test')));  -- test = บัญชีทดสอบ ไม่นับในสถิติ
-create table game.logins (player uuid primary key references game.players(id) on delete cascade, at timestamptz not null default now());              -- บัญชีที่เคยเข้าด้วยรหัสกู้คืน
+create view game.logins with (security_invoker = true) as select player from game.creds union select player from game.google;      -- ผู้เล่นล็อกอิน = มีไอดีหรือเชื่อม Google แล้ว นอกนั้นคือ Guest
 create table game.presence (player uuid primary key, login boolean not null, seen timestamptz not null) with (fillfactor = 70);                       -- 1 บัญชี = 1 แถว จึงไม่นับหลายแท็บซ้ำ
 create table game.tab_count (player uuid, tab text, fish int not null, bosses int not null, seen timestamptz not null, primary key (player, tab));   -- ยอดสะสมของแต่ละแท็บ กันส่งซ้ำแล้วบวกซ้ำ
 create table game.play_day (day date, player uuid, login boolean not null, secs int not null default 0, fish int not null default 0, bosses int not null default 0, primary key (day, player)) with (fillfactor = 80);
 create table game.day_stat (day date primary key, peak int not null default 0, peak_login int not null default 0, peak_at timestamptz, players int, logins int, secs bigint, fish bigint, bosses bigint);  -- 5 ช่องท้าย = ยอดรวมของวันที่เก่ากว่า 120 วัน
-alter table game.staff enable row level security; alter table game.logins enable row level security; alter table game.presence enable row level security;
+alter table game.staff enable row level security; alter table game.presence enable row level security;
 alter table game.tab_count enable row level security; alter table game.play_day enable row level security; alter table game.day_stat enable row level security;
 revoke all on game.staff, game.logins, game.presence, game.tab_count, game.play_day, game.day_stat from public, anon, authenticated;
 
 create or replace function game.bkk(t timestamptz) returns date language sql stable set search_path = '' as $$ select (t at time zone 'Asia/Bangkok')::date $$;
 
 -- heartbeat: เกมเรียกทุก 30 วินาทีขณะเปิดหน้าจออยู่ คืน true เฉพาะบัญชีแอดมิน
-create or replace function public.tl_beat(p_code text, p_tab text, p_fish int default 0, p_boss int default 0, p_login boolean default false) returns boolean language plpgsql security definer set search_path = '' as $$
+create or replace function public.tl_beat(p_code text, p_tab text, p_fish int default 0, p_boss int default 0) returns boolean language plpgsql security definer set search_path = '' as $$
 declare u uuid := game.pid(p_code); r text; t timestamptz; d date; prev timestamptz; lg boolean; gap int := 0; df int := 0; db int := 0; o game.tab_count; joined boolean;
 begin
   if u is null or p_tab is null or p_tab !~ '^[0-9a-z]{8,16}$' then return null; end if;
   select s.role into r from game.staff s where s.player = u; if r = 'test' then return false; end if;
   perform pg_advisory_xact_lock(hashtextextended(u::text, 4));
   t := clock_timestamp(); d := game.bkk(t); p_fish := least(greatest(coalesce(p_fish, 0), 0), 100000); p_boss := least(greatest(coalesce(p_boss, 0), 0), 10000);
-  if p_login then insert into game.logins(player) values (u) on conflict do nothing; end if;
   lg := exists (select 1 from game.logins l where l.player = u);
   select p.seen into prev from game.presence p where p.player = u;
   if p_fish + p_boss > 0 then
@@ -92,6 +91,6 @@ begin
 end $$;
 
 revoke all on function game.bkk(timestamptz), game.stat_tidy(date, timestamptz) from public, anon, authenticated;
-revoke all on function public.tl_beat(text, text, int, int, boolean), public.tl_stats(text, int) from public;
-grant execute on function public.tl_beat(text, text, int, int, boolean), public.tl_stats(text, int) to anon, authenticated;
+revoke all on function public.tl_beat(text, text, int, int), public.tl_stats(text, int) from public;
+grant execute on function public.tl_beat(text, text, int, int), public.tl_stats(text, int) to anon, authenticated;
 insert into game.day_stat(day) values (game.bkk(now())) on conflict do nothing;      -- วันเริ่มเก็บสถิติ

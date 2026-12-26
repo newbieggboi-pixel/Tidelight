@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><title>บัญชี Tidelight</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#0b2e38">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--deep:#0b2e38;--panel:#114350;--card:#1a5a66;--line:#2d7f86;--foam:#e9fff4;--soft:#a9dcd3;--coral:#ff7352;--gold:#ffd04a;--ink:#06222a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--foam);font:400 16px/1.5 Mitr,"Loma",system-ui,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:0 max(1rem,env(safe-area-inset-right)) 3rem max(1rem,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:.75rem;padding:1rem 0}h1{font-size:1.35rem;font-weight:600;margin:0;flex:1}h2{font-size:1.1rem;font-weight:500;margin:0 0 .3rem}p{margin:0 0 .6rem;color:var(--soft)}
+section{background:var(--panel);padding:1.1rem;margin:0 0 .6rem}section.hi{background:var(--card)}section.hi p{color:var(--foam)}
+a.b,button{font:500 1rem/1.2 Mitr,"Loma",sans-serif;color:var(--foam);background:var(--card);border:0;min-height:2.9rem;padding:.4rem 1rem;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}section.hi button{background:var(--line)}
+button.go,section.hi button.go{background:var(--gold);color:var(--ink)}button:disabled{opacity:.55}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;margin:.5rem 0 .2rem}input{width:100%;min-height:3rem;font:400 1rem Mitr,"Loma",sans-serif;background:var(--ink);color:var(--foam);border:1px solid var(--line);padding:0 .8rem}input::placeholder{color:#7fb3ab}
+.pw{display:flex}.pw input{flex:1;border-right:0}.pw button{border:1px solid var(--line);min-width:4.6rem}form button.go{width:100%;margin-top:.9rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}.tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 .6rem;gap:.4rem}.tabs button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;margin:.3rem 0 0}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}code{font:500 1.05rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere;color:var(--foam);display:block;background:var(--ink);padding:.5rem .8rem;margin:.3rem 0}
+#msg{padding:.8rem 1.1rem;margin:0 0 .6rem;background:var(--foam);color:var(--ink)}#msg.bad{background:#ffd9cf;color:#5a1708}.fine{font-size:.92rem}.fine a{color:var(--soft)}
+#gb{min-height:44px;color-scheme:light}
+</style>
+</head>
+<body>
+<main>
+<header><h1>บัญชีของฉัน</h1><a class="b" href="./">กลับเข้าเกม</a></header>
+<div id="msg" role="status" hidden></div>
+<section id="cf" class="hi" hidden><h2 id="cfT"></h2><p id="cfM"></p><code id="cfC" hidden></code><div class="row"><button class="go" id="cfY"></button><button id="cfN">ยกเลิก</button></div></section>
+<section id="wait"><p style="margin:0">กำลังโหลดบัญชี</p></section>
+<section id="me" hidden><h2 id="nm"></h2><dl id="info"></dl></section>
+<section id="gg" hidden><h2 id="ggT">Google</h2><p id="ggM"></p><div id="gb"></div></section>
+<div id="tb" class="tabs" hidden><button data-tab="in">ล็อกอิน</button><button data-tab="up">สมัครไอดีใหม่</button></div>
+<section id="mk" hidden><h2>ตั้งไอดีของคุณ</h2><p id="mkM"></p><form data-f="make"><label for="u1">ไอดี</label><input id="u1" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" placeholder="a–z ตัวเลข หรือ _ ยาว 4–16 ตัว"><label for="p1">รหัสผ่าน</label><div class="pw"><input id="p1" type="password" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว"><button type="button" data-eye="p1">แสดง</button></div><button class="go">สร้างไอดี</button></form></section>
+<section id="li" hidden><h2 id="liT">ล็อกอินด้วยไอดี</h2><form data-f="login"><label for="u2">ไอดี</label><input id="u2" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16"><label for="p2">รหัสผ่าน</label><div class="pw"><input id="p2" type="password" autocomplete="current-password"><button type="button" data-eye="p2">แสดง</button></div><button class="go">ล็อกอิน</button></form></section>
+<section id="rc" hidden><h2>ใช้รหัสกู้คืนแทน</h2><form data-f="code"><label for="c1">รหัสที่ขึ้นต้นด้วย TIDE</label><input id="c1" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go">เข้าเล่น</button></form></section>
+<section id="cp" hidden><h2>เปลี่ยนรหัสผ่าน</h2><p>เครื่องอื่นที่ล็อกอินอยู่จะหลุดทั้งหมด</p><form data-f="pass"><label for="p3">รหัสผ่านใหม่</label><div class="pw"><input id="p3" type="password" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว"><button type="button" data-eye="p3">แสดง</button></div><button class="go">เปลี่ยนรหัสผ่าน</button></form></section>
+<section id="cd" hidden><h2>รหัสกู้คืน</h2><p>ใครมีรหัสนี้เข้าบัญชีคุณได้ ถ้าเคยส่งให้คนอื่น เปลี่ยนใหม่ได้ที่นี่</p><code id="cdC" hidden></code><div class="row"><button data-x="show">แสดงรหัส</button><button data-x="renew">เปลี่ยนรหัสกู้คืน</button></div></section>
+<section id="ot" hidden><div class="row" style="margin:0"><button data-x="other">เข้าบัญชีอื่น</button><button data-x="out" id="outB">ออกจากระบบ</button></div></section>
+<p class="fine"><a href="privacy.html">ข้อมูลที่เกมเก็บ</a></p>
+</main>
+<script type="module" src="js/account.js?v=7"></script>
+</body>
+</html>

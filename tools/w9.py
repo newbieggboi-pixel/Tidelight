@@ -1,7 +1,7 @@
 from w5 import *; from statdb import q,J
 BT="async(a)=>{const m=await import('/js/beat.js');await m.beat();return dev.SV.cloud.admin}"
 with sync_playwright() as p:
-    q("truncate game.staff,game.logins,game.presence,game.tab_count,game.play_day,game.day_stat; delete from game.players; delete from game.signups; insert into game.day_stat(day) values(game.bkk(now()))")
+    q("truncate game.staff,game.creds,game.google,game.tokens,game.tries,game.presence,game.tab_count,game.play_day,game.day_stat; delete from game.players; delete from game.signups; insert into game.day_stat(day) values(game.bkk(now()))")
     b=p.chromium.launch(); er=[]; log=[]; ctx=b.new_context(viewport={'width':844,'height':390},device_scale_factor=2,has_touch=True,is_mobile=True)
     pg=page(b,er=er,ctx=ctx); pg.on('request',lambda r:'tl_beat' in r.url and log.append((round(time.time()),r.post_data))); W=pg.wait_for_timeout
     pg.tap('#go'); W(700); pg.fill('#cn','ทดสอบ'); pg.tap('[data-a=made]'); W(1500); t0=time.time(); print('หลังสร้างตัว',q("select count(*) from game.presence"))

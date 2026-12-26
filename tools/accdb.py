@@ -1,0 +1,32 @@
+from statdb import q,J   # ทดสอบระบบบัญชีบนฐานข้อมูลในเครื่อง
+import json
+R=lambda s:J('select '+s,True); A=lambda *a:"("+','.join('null' if x is None else 'true' if x is True else "$q$"+(json.dumps(x,ensure_ascii=False) if isinstance(x,dict) else str(x))+"$q$" for x in a)+")"
+def svc(*a): return json.loads(q('set role service_role; select public.tl_google'+A(*a)))
+n=[0,0]
+def ok(t,x): n[0 if x else 1]+=1; print('ผ่าน' if x else '*** ไม่ผ่าน',t)
+q("truncate game.staff,game.creds,game.google,game.tokens,game.tries,game.presence,game.tab_count,game.play_day,game.day_stat; delete from game.players; delete from game.signups; insert into game.setting values('google_client','cid.apps') on conflict do nothing")
+c=R("public.tl_guest('น้ำ')")['code']; sv={'v':2,'st':{'caught':7}}; ok('เซฟ',R('public.tl_save'+A(c,sv,0))['ok'])
+snap=lambda:q("select id,md5(coalesce(save::text,'')),rev,name from game.players order by created_at limit 1"); s0=snap()
+r=R('public.tl_setid'+A('Nam_1','secret123',c)); ok('ผูกไอดีกับ Guest เดิม',r['ok'] and r['id']=='nam_1' and r['code'] is None)
+ok('เซฟไม่เปลี่ยน',snap()==s0); ok('ตั้งซ้ำไม่ได้',R('public.tl_setid'+A('nam_2','secret123',c))['why']=='has_id')
+ok('ไอดีซ้ำ ตัวใหญ่เล็กเท่ากัน + ไม่ทิ้งบัญชีค้าง',R('public.tl_setid'+A('NAM_1','secret123'))['why']=='taken' and q('select count(*) from game.players')=='1')
+ok('กฎไอดี/รหัสผ่าน',[R('public.tl_setid'+A(u,p))['why'] for u,p in(('ab','secret123'),('มะม่วง','secret123'),("a'b;--x",'secret123'),('good_id','1234567'),('good_id','ก'*30),('good_idxx','good_idxx'))]==['bad_id']*3+['bad_pass']*3)
+l=R('public.tl_login'+A(' NAM_1 ','secret123')); ok('ล็อกอินได้เซฟเดิม',l['ok'] and l['save']==sv and l['rev']==1 and l['name']=='น้ำ' and l['code']!=c)
+ok('รหัสเครื่องใหม่โหลด/เซฟได้',R('public.tl_load'+A(l['code']))['rev']==1 and R('public.tl_save'+A(l['code'],sv,1))['rev']==2); ok('สองเครื่องเซฟชนกัน = conflict',R('public.tl_save'+A(c,sv,1))['why']=='conflict')
+ok('รหัสผิด/ไม่มีไอดี ตอบเหมือนกัน',R('public.tl_login'+A('nam_1','wrongpass'))==R('public.tl_login'+A('nobody','wrongpass'))=={'ok':False,'why':'wrong'})
+for i in range(9): R('public.tl_login'+A('nam_1','wrongpass'))
+ok('เดารหัส 10 ครั้งโดนพัก',R('public.tl_login'+A('nam_1','secret123'))['why']=='too_many'); q('truncate game.tries')
+for i in range(13): R('public.tl_login'+A('nam_1','secret123'))
+ok('เก็บ 10 เครื่องล่าสุด',q('select count(*) from game.tokens')=='10'); l=R('public.tl_login'+A('nam_1','secret123'))
+g=svc('cid.apps','g1',l['code']); ok('เชื่อม Google ทีหลัง',g=={'ok':True,'did':'linked'}); ok('เชื่อมซ้ำ',svc('cid.apps','g1',c)['did']=='already' and svc('cid.apps','g2',c)['why']=='has_google')
+ok('aud ผิดถูกปฏิเสธ',svc('evil','g1')['why']=='bad_token'); g=svc('cid.apps','g1'); ok('เข้าด้วย Google เครื่องใหม่ได้เซฟเดิม',g['save']==sv and g['did']=='login')
+c2=R("public.tl_guest('สอง')")['code']; g=svc('cid.apps','g1',c2); ok('Google ที่มีเซฟแล้ว ถามก่อนสลับ',g=={'ok':False,'why':'other','name':'น้ำ','caught':7}); ok('ยืนยันแล้วสลับ',svc('cid.apps','g1',c2,True)['save']==sv and q('select count(*) from game.google')=='1')
+g=svc('cid.apps','g9'); ok('สมัครใหม่ด้วย Google',g['did']=='new' and R('public.tl_account'+A(g['code']))=={'name':'นักตกปลา','id':None,'google':True})
+o=l['code']; r=R('public.tl_setpass'+A(o,'newsecret9')); ok('เปลี่ยนรหัสผ่าน เครื่องอื่นหลุดหมด',r['ok'] and R('public.tl_load'+A(o)) is None and R('public.tl_load'+A(c)) is None and R('public.tl_load'+A(r['code']))['save']==sv and R('public.tl_login'+A('nam_1','secret123'))['why']=='wrong' and R('public.tl_login'+A('nam_1','newsecret9'))['ok'])
+r2=R('public.tl_newcode'+A(r['code'])); ok('เปลี่ยนรหัสกู้คืน',r2['ok'] and R('public.tl_load'+A(r['code'])) is None and R('public.tl_load'+A(r2['code']))['save']==sv)
+l=R('public.tl_login'+A('nam_1','newsecret9')); q('select public.tl_logout'+A(l['code']),True); ok('ออกจากระบบ รหัสเครื่องนั้นใช้ไม่ได้',R('public.tl_load'+A(l['code'])) is None and R('public.tl_load'+A(r2['code']))['save']==sv)
+ok('null ปลอดภัย',R('public.tl_load(null)') is None and R('public.tl_login(null,null)')['ok'] is False and R('public.tl_newcode(null)')['ok'] is False)
+for f in ("select public.tl_google('cid.apps','g1')","select pass from game.creds","select game.give(gen_random_uuid())","select v from game.setting"):
+    try: q(f,True); ok('กัน '+f,False)
+    except Exception as e: ok('คนนอกเรียกไม่ได้: '+f[7:36],'permission denied' in str(e))
+print('รหัสผ่านเก็บเป็น',q('select left(pass,7) from game.creds'),n)

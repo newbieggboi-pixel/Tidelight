@@ -4,7 +4,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); er=[]; ks=[]; pg=page(b,er=er,cloud=False); W=pg.wait_for_timeout
     def sh(k,w=350): W(w); pg.screenshot(path=P+k+'.png'); ks.append(k)
     pg.evaluate(OFF,True); pg.evaluate(R); pg.tap('#go'); W(900)
-    for n,v in(('ตลาด','U.marketView'),('เควส','U.questView'),('คันเบ็ด','U.rodView'),('โซนาร์','U.sonarView'),('เหยื่อ','U.tackleView'),('ที่พัก','U.innView'),('แผนที่','U.mapView'),('ตั้งค่า','U.cogView'),('กู้คืน','U.loginView'),('กล่อง','U.boxView'),('เลือกเหยื่อ','U.baitView'),('มาริน','U.marinView'),('ตู้ปลา','U2.museumView'),('ตัวละคร','U2.wearView'),('ซานต้า','U2.santaView'),('เพื่อน','U2.mateView'),('พ่อค้า','U3.merchView'),('รูบี้','U3.rubyView'),('สมุด','U.dexView')):
+    for n,v in(('ตลาด','U.marketView'),('เควส','U.questView'),('คันเบ็ด','U.rodView'),('โซนาร์','U.sonarView'),('เหยื่อ','U.tackleView'),('ที่พัก','U.innView'),('แผนที่','U.mapView'),('ตั้งค่า','U.cogView'),('กล่อง','U.boxView'),('เลือกเหยื่อ','U.baitView'),('มาริน','U.marinView'),('ตู้ปลา','U2.museumView'),('ตัวละคร','U2.wearView'),('ซานต้า','U2.santaView'),('เพื่อน','U2.mateView'),('พ่อค้า','U3.merchView'),('รูบี้','U3.rubyView'),('สมุด','U.dexView')):
         pg.evaluate(f"dev.U.close();dev.U.open(dev.{v})"); W(150); print(n,pg.evaluate(CHK))
     for z in 'pond reef sea ice deep trench xmas'.split(): pg.evaluate(f"document.querySelector('[data-a=dz][data-v={z}]').click()"); W(120); print('สมุด',z,pg.evaluate(CHK),pg.evaluate("document.querySelectorAll('.dexg button').length"))
     for t in('hat','back','boat','charm'): pg.evaluate("dev.U.open(dev.U2.wearView)"); pg.evaluate(f"document.querySelector('[data-a=ws][data-v={t}]').click()"); W(100); print('แต่ง',t,pg.evaluate(CHK))

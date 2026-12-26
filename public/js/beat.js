@@ -10,7 +10,7 @@ export async function beat(bye) {
   if (okAt && Date.now() - okAt > 36e5) { tab = id(); f -= af; b -= ab; af = ab = okAt = 0; }                         // ห่างเกินชั่วโมง ส่งเฉพาะยอดที่ยังไม่เคยส่ง
   busy = true; const F = f, B = b, me = who, my = tab;
   try {
-    const r = await fetch(CLOUD.url + '/rest/v1/rpc/tl_beat', { method: 'POST', keepalive: true, signal: AbortSignal.timeout?.(12000), headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: me, p_tab: my, p_fish: F, p_boss: B, p_login: !!cloud.via }) });
+    const r = await fetch(CLOUD.url + '/rest/v1/rpc/tl_beat', { method: 'POST', keepalive: true, signal: AbortSignal.timeout?.(12000), headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: me, p_tab: my, p_fish: F, p_boss: B }) });
     if (r.ok) { const v = await r.json(); if (me === who && my === tab) { okAt = Date.now(); af = F; ab = B; cloud.admin = v === true; } }
   } catch (e) {} busy = false;
 }

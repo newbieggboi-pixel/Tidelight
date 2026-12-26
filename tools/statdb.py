@@ -7,9 +7,9 @@ def q(s,anon=False):
 J=lambda s,a=False:json.loads(q(s,a) or 'null')
 def main():
     global today,H,P
-    q("truncate game.staff,game.logins,game.presence,game.tab_count,game.play_day,game.day_stat; delete from game.players; delete from game.signups; insert into game.day_stat(day) values(game.bkk(now()))")
+    q("truncate game.staff,game.creds,game.google,game.tokens,game.tries,game.presence,game.tab_count,game.play_day,game.day_stat; delete from game.players; delete from game.signups; insert into game.day_stat(day) values(game.bkk(now()))")
     new=lambda:J("select public.tl_guest('x')",True)['code']
-    beat=lambda c,t='tabaaaaa',f=0,b=0,l='false':q(f"select public.tl_beat('{c}','{t}',{f},{b},{l})",True)
+    beat=lambda c,t='tabaaaaa',f=0,b=0:q(f"select public.tl_beat('{c}','{t}',{f},{b})",True)
     stats=lambda c,d='null':J(f"select public.tl_stats('{c}',{d})",True)
     pid=lambda c:q(f"select game.pid('{c}')")
     back=lambda s:q(f"update game.presence set seen=seen-interval '{s} seconds'")
@@ -27,7 +27,7 @@ def main():
     back(61); ok('ห่าง 61 วิยังออนไลน์ ห่าง 91 วิหลุด',sum(stats(adm)['online'])==1); back(30); ok('เกิน 90 วินาทีหลุด',sum(stats(adm)['online'])==0); 
     ok('ตารางเซฟไม่ถูกแตะ',h0==q("select md5(string_agg(p::text,'' order by id)) from game.players p")); cs=[new() for _ in range(12)]; th=[threading.Thread(target=beat,args=(c,)) for c in cs]; [x.start() for x in th]; [x.join() for x in th]
     ok('12 คนเข้าพร้อมกัน สูงสุด = 12',stats(adm)['peak']['n']==12)
-    beat(b,l='true'); s=stats(adm); ok('แยกล็อกอิน',s['online'][1]==1 and s['accounts'][1]==1)
+    q(f"select public.tl_setid('bbbb','longpass1','{b}')",True); beat(b); s=stats(adm); ok('แยกล็อกอิน',s['online'][1]==1 and s['accounts'][1]==1)
     h=q("select md5(string_agg(p::text,'' order by id)) from game.players p where id in (select id from game.players order by created_at limit 4)"); 
     for fn in ("select * from game.play_day","insert into game.staff select id,'admin' from game.players","select game.stat_tidy(now()::date,now())","select * from game.staff"):
         try: q(fn,True); ok('anon ถูกกัน '+fn,False)
@@ -37,7 +37,7 @@ def main():
     q("truncate game.play_day,game.day_stat")
     for i,p in enumerate(P):
         born=random.randint(0,N); lg=random.choice([None,random.randint(0,N)])
-        q(f"update game.players set created_at=now()-interval '{born} days' where id='{p}'; delete from game.logins where player='{p}'"+(f"; insert into game.logins values('{p}')" if lg is not None else ''))
+        q(f"update game.players set created_at=now()-interval '{born} days' where id='{p}'; delete from game.creds where player='{p}'"+(f"; insert into game.google values('{p}','{p}')" if lg is not None else ''))
         for k in range(born,-1,-1):
             if random.random()<.45: H[(k,p)]=(lg is not None and k<=lg,random.randint(5,4000),random.randint(0,90),random.randint(0,3))
         H[('born',p)]=(born,lg is not None)

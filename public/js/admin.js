@@ -50,7 +50,7 @@ function charts() {
   const C = CH().flatMap(c => c.tabs ? Object.entries(UQ).map(([k, n]) => ({ name: 'ผู้เล่น ' + n, get: r => r[k] })) : [c]);
   $('tb').innerHTML = `<thead><tr><th rowspan="2">วันที่</th>${C.map(c => `<th colspan="2">${c.name}</th>`).join('')}</tr><tr>${C.map(() => '<th>Guest</th><th>ล็อกอิน</th>').join('')}</tr></thead><tbody>${D.days.slice().reverse().map(r => `<tr><td>${dt(r.d)}</td>${C.map(c => { const v = c.get(r) || [null, null]; return v.map(x => `<td>${x == null ? '–' : c.fmt ? c.fmt(x) : N(x)}</td>`).join(''); }).join('')}</tr>`).join('')}</tbody>`;
   document.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === days));
-  $('note').innerHTML = `<p>เริ่มเก็บสถิติวันที่ ${D.start ? dt(D.start, { day: 'numeric', month: 'long', year: 'numeric' }) : '–'} วันก่อนหน้านั้นรู้เฉพาะจำนวนบัญชีใหม่ วันตัดรอบเที่ยงคืนเวลาไทย</p><p>ผู้เล่นล็อกอิน คือบัญชีที่เคยเข้าด้วยรหัสกู้คืน (ปุ่ม “เล่นต่อจากเครื่องอื่น”) นอกนั้นนับเป็น Guest</p><p>ออนไลน์ คือบัญชีที่เปิดหน้าเกมอยู่ภายใน 90 วินาทีล่าสุด หนึ่งบัญชีนับเป็นหนึ่งคน ไม่ว่าจะเปิดกี่แท็บ</p>`;
+  $('note').innerHTML = `<p>เริ่มเก็บสถิติวันที่ ${D.start ? dt(D.start, { day: 'numeric', month: 'long', year: 'numeric' }) : '–'} วันก่อนหน้านั้นรู้เฉพาะจำนวนบัญชีใหม่ วันตัดรอบเที่ยงคืนเวลาไทย</p><p>ผู้เล่นล็อกอิน คือบัญชีที่ตั้งไอดีหรือเชื่อม Google แล้ว นอกนั้นนับเป็น Guest</p><p>ออนไลน์ คือบัญชีที่เปิดหน้าเกมอยู่ภายใน 90 วินาทีล่าสุด หนึ่งบัญชีนับเป็นหนึ่งคน ไม่ว่าจะเปิดกี่แท็บ</p>`;
 }
 // ---------- โหลด
 const gate = (t, m, f = true) => { $('app').hidden = true; $('gate').hidden = false; $('gt').textContent = t; $('gm').textContent = m; $('gf').hidden = !f; };
