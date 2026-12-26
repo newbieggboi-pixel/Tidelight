@@ -1,7 +1,7 @@
 // รวมร่างตัวละครจากชิ้นส่วน: สลับ "สีกุญแจ" เป็นสีที่เลือก แล้วลงเส้นขอบ เก็บผลไว้ใช้ซ้ำทั้งแผ่น (4 ท่า x 4 เฟรม) | ท่า 4 = ยืน 5 = เดิน ช่องสูง 72
-import { img } from './assets.js'; import { SKIN, HUE, EYE } from '../data/look.js';
+import { img, px } from './assets.js'; import { SKIN, HUE, EYE } from '../data/look.js';
 const D = {}, cache = new Map(), C = 56; export const TALL = 72; const rgb = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16)];
-function pix(k) { if (!D[k]) { const i = img['av_' + k], c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); D[k] = x.getImageData(0, 0, i.width, i.height); } return D[k]; }
+function pix(k) { if (px['av_' + k]) return px['av_' + k]; if (!D[k]) { const i = img['av_' + k], c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); D[k] = x.getImageData(0, 0, i.width, i.height); } return D[k]; }
 function draw(l, pose, f, hat) {
   const st = pose > 3 && (pose === 5 ? 'walk' : 'stand'), R_ = st ? TALL : C;
   const [g, sk, hs, hc, ey, ec, mo, ex, of, c1, c2, c3] = l, o = new Uint8ClampedArray(C * R_ * 4), dy = pose === 5 ? 1 - f % 2 : f > 1 ? 1 : 0, blink = f === 3 && (pose === 4 || pose === 0) ? 1 : 0, M = [0, SKIN[sk].c, HUE[hc].c, HUE[c1].c, HUE[c2].c, HUE[c3].c].map(q => q && q.map(rgb)), E = rgb(EYE[ec].c[0]);
