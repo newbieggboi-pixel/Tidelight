@@ -7,7 +7,7 @@ with sync_playwright() as p:
     def tap(k): pg.evaluate(f"document.querySelector('.hb[data-k={k}]').click()")
     for k in('shop','museum','quest','bed','sell','merch'):
         t0=time.time(); tap(k); W(420); pg.screenshot(path=P+f'wa_{k}.png'); ks.append(f'wa_{k}'); pg.wait_for_function("dev.U.isOpen()"); print(k,'เปิดใน',round(time.time()-t0,2),'วิ',pg.evaluate("[dev.PR.me.x|0,dev.PR.me.y,dev.PR.me.d]")); pg.evaluate("dev.U.close()"); W(150); pg.screenshot(path=P+f'wb_{k}.png'); ks.append(f'wb_{k}')
-    tap('bed'); W(100); tap('bed'); W(80); print('แตะซ้ำเปิดทันที',pg.evaluate("dev.U.isOpen()")); pg.evaluate("dev.U.close()"); tap('quest'); W(100); pg.locator('#cv').tap(position={'x':420,'y':330}); W(80); print('แตะฉากข้าม',pg.evaluate("dev.U.isOpen()")); pg.evaluate("dev.U.close()")
+    tap('bed'); W(100); tap('bed'); W(80); print('แตะซ้ำเปิดทันที',pg.evaluate("dev.U.isOpen()")); pg.evaluate("dev.U.close()"); tap('quest'); W(100); pg.locator('#cv').tap(position={'x':90,'y':378}); W(80); print('แตะฉากข้าม',pg.evaluate("dev.U.isOpen()")); pg.evaluate("dev.U.close()")
     tap('bed'); W(200); tap('shop'); pg.wait_for_function("dev.U.isOpen()"); print('เปลี่ยนใจกลางทาง',pg.inner_text('#modal h2')); pg.evaluate("dev.U.close()"); pg.evaluate("document.querySelector('.hb.sail').click()"); pg.wait_for_function("dev.U.isOpen()"); print('ออกเรือ',pg.inner_text('#modal h2')); pg.evaluate("dev.U.close();dev.sail('pond')"); W(2500); pg.evaluate("dev.home()"); W(120); a=pg.evaluate("dev.PR.me.x|0"); W(900); print('กลับจากทะเล เดินขึ้นท่า',a,'->',pg.evaluate("[dev.PR.me.x|0,dev.PR.walking()]"))
     print(er); b.close()
 from PIL import Image
