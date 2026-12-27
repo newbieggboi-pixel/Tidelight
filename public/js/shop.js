@@ -1,5 +1,5 @@
 // ร้านค้า PromptPay: เลือกสินค้า -> QR ตามยอด -> แนบสลิป -> แอดมินตรวจ | ราคา สิทธิ์ และการส่งของตัดสินที่เซิร์ฟเวอร์ทั้งหมด
-import { S } from './state.js'; import { frame, open, redraw, toast, ask, $, ic, fmtN, hud, rimg, view as cur } from './ui.js'; import { cloud, rpc, save, flush, inClaude } from './save.js'; import { sfx } from './audio.js'; import { BAITS } from '../data/gear.js'; import { ROD } from '../data/rods.js'; import { CLOUD } from '../data/config.js'; import { drawQr } from './qr.js';
+import { S } from './state.js'; import { frame, open, redraw, toast, ask, $, ic, fmtN, hud, rimg, view as cur } from './ui.js'; import { cloud, rpc, save, flush, push, inClaude } from './save.js'; import { sfx } from './audio.js'; import { BAITS } from '../data/gear.js'; import { ROD } from '../data/rods.js'; import { CLOUD } from '../data/config.js'; import { drawQr } from './qr.js';
 export const P = { mode: 'off', goods: [], orders: [], login: false, wait: 0 }; const news = []; let tab = 'goods', pick = '', oid = 0, busy = false, msg = '', last = 0, alast = 0, forWho = null;
 const WHY = { closed: 'ร้านปิดอยู่ตอนนี้', login: 'ล็อกอินก่อนซื้อ ของจะได้ไม่หาย', gone: 'ไม่พบสินค้าหรือออเดอร์นี้แล้ว', many: 'มีออเดอร์ค้างอยู่หลายรายการ จัดการของเดิมก่อน', already: 'ออเดอร์นี้ส่งสลิปไปแล้ว', dup: 'สลิปนี้ถูกใช้กับออเดอร์อื่นแล้ว', bad_img: 'ไฟล์นี้ใช้ไม่ได้ เลือกรูปสลิปใหม่', once: 'แพ็กนี้ซื้อได้บัญชีละครั้ง', no_player: 'บัญชีนี้ออกจากระบบแล้ว ล็อกอินใหม่ในตั้งค่า', net: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง' };
 export const baht = s => '฿' + (s % 100 ? (s / 100).toFixed(2) : (s / 100).toLocaleString('en-US')), when = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
@@ -43,8 +43,24 @@ async function send(id, img) {
   try { const j = await img, b = new Uint8Array(await j.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); const q = await fetch(CLOUD.url + '/functions/v1/slip', { method: 'POST', signal: AbortSignal.timeout?.(45000), headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: cloud.code, order: id, jpg: btoa(s) }) }); r = await q.json(); } catch (e) { r = { ok: false, why: e === 'bad_img' ? e : 'net' }; }
   busy = false; if (r.ok) { sfx.win(); toast('ส่งสลิปแล้ว รอแอดมินตรวจสอบ'); } else { sfx.no(); msg = WHY[r.why] || WHY.net; } await sync(); if (r.ok) { const o = order(id); if (o?.st === 'review') msg = ''; } else if (order(id)?.st === 'review') msg = ''; paint();   // เน็ตหลุดหลังส่งถึงแล้ว = ถือว่าสำเร็จ
 }
+// รหัสของขวัญ: เซิร์ฟเวอร์ตัดสินว่าใช้ได้ไหม แล้วส่งของทางเดียวกับร้านค้า (เน็ตหลุดหลังใช้สำเร็จ ของจะมากับ sync ครั้งถัดไป)
+const GW = { bad: 'ไม่พบรหัสนี้ ตรวจตัวสะกดอีกครั้ง', used: 'บัญชีนี้ใช้รหัสนี้ไปแล้ว', ended: 'รหัสนี้หมดอายุแล้ว', full: 'รหัสนี้มีคนใช้ครบจำนวนแล้ว', too_many: 'ใส่ผิดหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่' }; let gtx = '', gmsg = '', gwon = null, gbusy = false;
+const gpaint = () => { if (cur === giftView) redraw(); };
+export function giftView() {
+  if (gwon) return frame('ได้รับของขวัญแล้ว', `<div class="acq"><h3>${gwon.name}</h3><p>${gives(gwon.gives)}<br>เข้าบัญชีของคุณแล้ว</p><button class="btn gd" data-a="close">รับทราบ</button></div>`);
+  if (!cloud.code) return frame('ใส่รหัสของขวัญ', '<div class="acq"><p>ต้องมีบัญชีก่อน เกมจะได้จำว่าใช้รหัสไหนไปแล้ว</p><button class="btn gd" data-a="login">เข้าบัญชี</button></div>');
+  frame('ใส่รหัสของขวัญ', `<form class="acq" id="gf" style="width:min(100%,26rem);margin:0 auto"><label for="gk">พิมพ์รหัสที่ได้รับ ใช้ได้บัญชีละครั้ง</label><input id="gk" class="big" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><p class="bad" role="status">${gmsg}</p><button type="submit" class="btn gd" ${gbusy ? 'disabled' : ''}>${gbusy ? 'กำลังตรวจรหัส' : 'รับของ'}</button></form>`);
+  $('gk').value = gtx; $('gk').oninput = e => { gtx = e.target.value; }; $('gf').onsubmit = e => { e.preventDefault(); redeem(); };
+}
+async function redeem() {
+  if (gbusy) return; const k = gtx.trim(), c = cloud.code; if (!k) { gmsg = 'พิมพ์รหัสก่อน'; return gpaint(); } gbusy = true; gmsg = ''; gpaint();
+  try { await push(); if (cloud.code !== c) throw 0; const r = await rpc('tl_redeem', { p_code: c, p_key: k }); if (cloud.code !== c) throw 0;
+    if (r.ok) { take(r.got); gwon = r.got[0]; gtx = ''; sfx.epic(); } else { sfx.no(); gmsg = r.why === 'level' ? `รหัสนี้ใช้ได้ตั้งแต่เลเวล ${r.need} ขึ้นไป` : GW[r.why] || WHY[r.why] || WHY.net; } } catch (e) { gmsg = WHY.net; sync(); }
+  gbusy = false; if (gwon && cur !== giftView) toast(`ได้รับ ${gives(gwon.gives)}`); gpaint();
+}
 export const openShop = v => { tab = v || 'goods'; msg = ''; open(shopView); sync(); };
 export const ACT5 = {
+  gift: () => { sfx.tap(); gmsg = gtx = ''; gwon = null; open(giftView); },
   pshop: v => { sfx.tap(); openShop(v); }, ptab: v => { tab = v; sfx.tap(); redraw(); }, pback: () => { sfx.tap(); msg = ''; open(shopView); }, pord: v => { oid = +v; msg = ''; sfx.tap(); open(orderView); },
   pbuy: v => { const x = P.goods.find(g => g.id === v), o = P.orders.find(q => q.st === 'wait' && q.name === x?.name); sfx.tap(); msg = ''; if (o) { oid = o.id; return open(orderView); } pick = v; open(confirmView); },      // ยังไม่สร้างออเดอร์จนกว่าจะอ่านคำชี้แจงแล้วกดยืนยัน
   pgo: async v => { if (busy) return; busy = true; paint(); try { const r = await rpc('tl_buy', { p_code: cloud.code, p_good: v }); if (!r.ok) { sfx.no(); toast(WHY[r.why] || WHY.net); if (['gone', 'closed'].includes(r.why)) sync(); } else { P.orders = [r.order, ...P.orders.filter(o => o.id !== r.order.id)]; oid = r.order.id; msg = ''; sfx.buy(); if (mine(confirmView)) open(orderView); } } catch (e) { toast(WHY.net); } busy = false; paint(); },
