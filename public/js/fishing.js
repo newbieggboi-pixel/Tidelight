@@ -13,7 +13,7 @@ export function tip() { const h = hand(), f = meta.rods.frames[rodFrame()]; retu
 export function enter(zone) { F.z = ZONE[zone]; S.zone = zone; Object.assign(F, { on: true, phase: 'idle', fish: [], suitor: null, fight: null, fx: [], ink: [], bub: [], evT: 6, caught: null, press: false, boss: null, bossT: 0 }); if (meta.fish) S.depth = cl(S.depth, 40 / F.z.ppm, maxM()); for (let t = 0; t < F.z.tiers.length; t++) { let n = 0; while (F.fish.filter(f => f.tier === t).length < quota(t) && n++ < 30) spawn(t, true); } restHook(); TR.ground(gnd, () => maxM() * F.z.ppm); TR.start(zone); }
 export function leave() { F.on = false; F.boss = null; F.fight = null; F.suitor = null; }
 function restHook() { const t = tip(); F.hook.x = t.x + 1; F.hook.y = t.y + 22; }
-const quota = t => (F.z.id === 'pond' || F.z.id === 'reef' ? 6 : 5) * (events(F.z.id).some(e => e.school) ? 1.7 : 1) + (t === 1 ? 1 : 0);
+const quota = t => (F.z.id === 'pond' || F.z.id === 'reef' ? 6 : 5) * (events(F.z.id).some(e => e.school) ? 1.7 : 1) / (F.z.fk || 1) + (t === 1 ? 1 : 0);
 function spawn(tier, inside, min = 0) {                                                    // ปลาทั่วไปว่ายข้ามชั้นได้ ชั้นลึกจึงไม่เหลือแต่ปลาหายาก
   const ev = events(F.z.id), wt = weather(F.z.id), pool = [], w = [], isN = phase() === 'night';
   for (const f of FISH) {
@@ -25,7 +25,7 @@ function spawn(tier, inside, min = 0) {                                         
   if (!pool.length) return; let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++; add(pool[i], inside, 0, tier);
 }
 export function add(s, inside, size, tier = s.tier) {
-  const z = F.z, a = (tier ? z.tiers[tier - 1].to : .9) * z.ppm, b = z.tiers[tier].to * z.ppm, m = meta.fish[s.id], n = Math.random() < .55 ? RI(1, s.school) : 1, bx = R(z.bw + 40, z.w - 150); let y0 = R(a + (s.move === 'bottom' ? (b - a) * .35 : 14), Math.max(a + 20, b - 24)); if (s.id === 'whale') y0 = 24.5 * z.ppm; y0 = Math.min(y0, Math.max(a + 20, z.bed - m.box[3] * .5 - 16));
+  const z = F.z, a = (tier ? z.tiers[tier - 1].to : .9) * z.ppm, b = z.tiers[tier].to * z.ppm, m = meta.fish[s.id], n = Math.random() < .55 ? RI(1, s.school) : 1, bx = R(z.bw + 40, z.w - 150); let y0 = R(a + (s.move === 'bottom' ? (b - a) * .35 : 14), Math.max(a + 20, b - 24)); if (s.id === 'whale') y0 = z.tiers[2].to * .71 * z.ppm; y0 = Math.min(y0, Math.max(a + 20, z.bed - m.box[3] * .5 - 16));
   for (let i = 0; i < n; i++) { const sz = size || rollSize(z.id), sc = cl(Math.sqrt(sz), .85, 1.22), d = Math.random() < .5 ? 1 : -1; const f = { s, tier, sz, sc, x: bx + i * R(-34, 34), y: y0 + i * R(-12, 12), y0, dir: d, v: 0, vy: 0, t: R(0, 9), ph: R(0, 6), mode: 'swim', life: R(32, 75) + (s.event ? 60 : 0), al: inside ? 1 : 0, w: m.box[2] * sc, h: m.box[3] * sc, a, b, dash: 0 }; F.fish.push(f); }
 }
 const SP = { dart: 20, float: 7, slow: 12, bottom: 9, hover: 4, glide: 22, fast: 58, slither: 17 };
@@ -66,7 +66,7 @@ export function press() {
   if (F.phase === 'idle') { if (S.box.length >= g('box').cap) { on.full?.(); F.press = false; return; } F.phase = 'charge'; F.power = 0; F.cT = 0; }
   else if (F.phase === 'wait') {
     const q = F.suitor; if (F.lock > 0) return;
-    if (q?.mode === 'bite') { F.suitor = null; useBait(); const t = tip(), d = Math.hypot(F.hook.x - t.x, F.hook.y - 6) + 10; const bs = q.s.boss, zp = F.z.xmas ? rodPower(g('rod')) : 1; const gear = { power: power() * (bs && q.s.weak.includes(S.rod) ? 1.25 : 1), speed: speed(), tough: tough(), pas: passives(), pull: bs ? 1 : weather(F.z.id).pull, pullOf: bs ? bossPull(q.s) : F.z.xmas ? q.s.fight.pull * zp : undefined }; F.fight = newFight(q.s, q.sz, gear, d); F.fight.ext = true; F.ff = q; F.f0 = { x: F.hook.x, y: F.hook.y }; F.off = { x: 0, y: 0 }; F.phase = 'fight'; F.bob = 0; q.mode = 'fight'; sfx.hook(); on.hook?.(q); }
+    if (q?.mode === 'bite') { F.suitor = null; useBait(); const t = tip(), d = Math.hypot(F.hook.x - t.x, (F.hook.y - 6) * (F.z.fk || 1)) + 10; const bs = q.s.boss, zp = F.z.xmas ? rodPower(g('rod')) : 1; const gear = { power: power() * (bs && q.s.weak.includes(S.rod) ? 1.25 : 1), speed: speed(), tough: tough(), pas: passives(), pull: bs ? 1 : weather(F.z.id).pull, pullOf: bs ? bossPull(q.s) : F.z.xmas ? q.s.fight.pull * zp : undefined }; F.fight = newFight(q.s, q.sz, gear, d); F.fight.ext = true; F.ff = q; F.f0 = { x: F.hook.x, y: F.hook.y }; F.off = { x: 0, y: 0 }; F.phase = 'fight'; F.bob = 0; q.mode = 'fight'; sfx.hook(); on.hook?.(q); }
     else if (q && ['nib', 'back', 'fake'].includes(q.mode)) { spook(q); F.suitor = null; F.lock = .5; on.early?.(); sfx.lost(); }
     else { F.twitch = 1.6; F.bob = .35; F.hook.vy = -46; sfx.click(); }
   }

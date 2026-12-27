@@ -2,7 +2,7 @@
 import { FISH } from '../data/fish.js'; import { ZONE } from '../data/zones.js';
 import { readPix } from './pix.js';
 export const px = {}, img = {}, meta = {}, icon = {}; const thumbs = {}, shades = {};
-const V = '?v=9'; const loadImg = (k, src) => new Promise((ok, no) => { if (img[k]) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่สำเร็จ: ' + src)); i.src = src + V; });
+const V = '?v=10'; const loadImg = (k, src) => new Promise((ok, no) => { if (img[k]) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่สำเร็จ: ' + src)); i.src = src + V; });
 const loadPix = async k => { if (px[k] || img[k]) return; try { px[k] = await readPix(`assets/${k}.bin${V}`); } catch (e) { await loadImg(k, `assets/${k}.png`); const i = img[k], c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = i.width; c.height = i.height; x.drawImage(i, 0, 0); px[k] = x.getImageData(0, 0, i.width, i.height); } };   // เครื่องเก่าที่คลายไฟล์เองไม่ได้ ใช้วิธีเดิม
 const loadJson = async (k, src) => { if (meta[k]) return; const r = await fetch(src + V); if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ: ' + src); meta[k] = await r.json(); };
 const run = async (jobs, step) => { let n = 0; const one = async j => { try { await j(); } catch (e) { await new Promise(r => setTimeout(r, 700)); await j(); } step?.(++n / jobs.length); }; await Promise.all(jobs.map(one)); };
@@ -18,7 +18,7 @@ export async function loadPeer(id) { const k = 'f_' + id; if (!img[k]) try { awa
 let cur = null;
 export async function loadZone(id, step) {
   if (cur === id) return; const z = ZONE[id], fs = FISH.filter(f => f.zone === id);
-  await run([...fs.map(f => () => loadImg('f_' + f.id, `assets/fish/${f.id}.png`)), () => loadImg(id + '_water', `assets/${id}_water.png`), () => loadImg(id + '_far', `assets/${id}_far.png`), () => loadJson(id + '_ground', `assets/${id}_ground.json`), ...(z.bed > 900 || z.glow ? [() => loadImg(id + '_glow', `assets/${id}_glow.png`)] : [])], step);
+  await run([...fs.map(f => () => loadImg('f_' + f.id, `assets/fish/${f.id}.png`)), () => loadImg(id + '_water', `assets/${id}_water.png`), () => loadImg(id + '_far', `assets/${id}_far.png`), () => loadJson(id + '_ground', `assets/${id}_ground.json`), ...(z.bed * (z.fk || 1) > 900 || z.glow ? [() => loadImg(id + '_glow', `assets/${id}_glow.png`)] : [])], step);
   if (cur) { for (const f of FISH) if (f.zone === cur) delete img['f_' + f.id]; for (const k in img) if (k.startsWith('f_b_')) delete img[k]; for (const s of ['_water', '_far', '_glow']) delete img[cur + s]; } cur = id;
 }
 const cut = (id, dark) => { const [x, y, w, h] = meta.thumbs[id], c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(img.thumbs, x, y, w, h, 0, 0, w, h); if (dark) { q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0a2730'; q.fillRect(0, 0, w, h); } return { src: c.toDataURL(), w, h }; };
