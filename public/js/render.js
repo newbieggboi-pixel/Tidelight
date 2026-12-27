@@ -144,7 +144,7 @@ export function fishScene(t, dt) {
     if(costume.worn[4]===5)c.filter='sepia(.8) saturate(2)';
     if(costume.worn[4]===10){
       const small=z.bw===150;
-      c.drawImage(tinted(img.boat6,210,130,'#0a1440',na,w),I(bx+z.seatX-(small?94:124)),I(by+z.seatY-26),small?170:210,130);
+      c.drawImage(tinted(img.boat6,210,130,'#0a1440',na,w),I(bx+z.seatX-(small?78:124)),I(by+z.seatY-26),small?155:210,130);
     }else c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), I(bx), I(by)); c.restore();
   }
   const tp = tip(), T = F.fight ? F.fight.T : 30;                                    // สายเบ็ด (เส้นเดียวที่ต้องวาดสด เพราะโค้งตามแรงตึง)
