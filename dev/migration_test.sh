@@ -36,6 +36,8 @@ create table game.qa_before as select * from game.qa_history;
 SQL
 pg_dump "$uri/$db" -Fc --no-owner -f "$tmp/before.dump"
 sql -f server/008_economy.sql
+sql -f server/009_hunt.sql
+sql -f server/010_legends.sql
 sql <<'SQL'
 do $$ begin
  assert (select count(*) from game.players)=3;

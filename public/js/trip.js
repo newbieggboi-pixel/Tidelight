@@ -3,7 +3,7 @@ import { S, T, g, mod, has, gainXp, give, xpOf, latest, base, kg } from './state
 const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], N = n => Math.round(n).toLocaleString('en-US');
 export let hook = {}; export const wire = o => { hook = o; };
 export const unit = z => z === 'xmas' ? Math.round(ZN[latest()][1] * XMAS.mul) : ZN[z][1];                    // ราคาปลาพื้นฐานของโซน ใช้เป็นหน่วยรางวัล
-export function start(zone) { Object.assign(T, { on: true, zone, n: 0, boons: [], st: {}, spots: [], ev: R(70, 100), used: [], coins: 0, news: 0, xp: 0, best: null, lucky: 0, need: 0, bet: 0, found: 0, bosses: 0, choice: null }); for (let i = 0; i < 3 + (Math.random() < .5 ? 1 : 0) + (has('chest') ? 1 : 0); i++) addSpot(); }
+export function start(zone) { Object.assign(T, { on: true, zone, n: 0, boons: [], st: {}, spots: [], ev: R(70, 100), used: [], coins: 0, news: 0, xp: 0, best: null, lucky: 0, need: 0, bet: 0, found: 0, bosses: 0, choice: null }); for (let i = 0; i < 3 + (Math.random() < .5 ? 1 : 0) + (has('chest') ? 1 : 0); i++) addSpot(!i && zone==='trench' && S.legends.maps<3 ? 'chest' : undefined); }
 export function end() { const r = T.on ? { zone: T.zone, n: T.n, coins: T.coins, news: T.news, xp: T.xp, best: T.best, found: T.found, boons: [...T.boons], bosses: T.bosses } : null; T.on = false; T.boons = []; T.st = {}; T.spots = []; if (r) { r.bonus = Math.round(unit(r.zone) * (r.found * 1.2 + r.news * .5 + (r.n >= 10 ? 1.5 : 0))); if (r.n + r.found) S.coins += r.bonus; } return r; }
 let gndOf = () => 1e9, reach = () => 1e9; export const ground = (f, m) => { gndOf = f; reach = m; };
 export function addSpot(type) {

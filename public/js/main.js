@@ -2,6 +2,7 @@ import { catchBonus } from './rules.js';
 import * as A from './assets.js'; import * as R from './render.js'; import * as U from './ui.js'; import * as SV from './save.js'; import * as AU from './audio.js'; import { F, listen, enter, leave, callBoss, lucky, shoal, press, release, reelIn, step, finish, add } from './fishing.js'; import { CMD, LO } from './fight.js';
 import * as U2 from './ui2.js'; import * as TR from './trip.js'; import * as BT from './beat.js'; import * as PR from './pier.js'; import * as NT from './net.js'; import { xmasOpen } from '../data/xmas.js';
 import * as U3 from './ui3.js'; import * as U4 from './ui4.js'; import * as SC from './screen.js'; import * as SH from './shop.js'; import { RUBY, RUBY_FISH, merchant } from '../data/merchant.js';
+import {byZone,aim,findMap} from '../data/legends.js';
 import { unlocked, S, T, N, gainXp, xpOf, mod, has, pas, price, mateXp, mateCoin, bossEnd, bossReady, takeSmallest, tick, questCatch, rodQuestCatch, fillQuests, g, events, weatherId, setState, season, clean } from './state.js'; import { FISH_BY_ID, RARITY } from '../data/fish.js'; import { ZONE } from '../data/zones.js'; import { ROD } from '../data/rods.js';
 const $ = U.$, sfx = AU.sfx; let mode = 'title', W = 0, H = 0, last = 0, t = 0, ready = false, acc = 0;
 // ---------- จอ: เกมเป็นแนวนอนเสมอ ถ้าถือแนวตั้งจะหมุนภาพให้
@@ -18,7 +19,13 @@ function home() { if(SV.clash || SV.trading) return; BT.start(); const tr = TR.e
 function show(f) { for (const i of ['bHome', 'bl', 'dep', 'act']) $(i).hidden = !f; $('sonar').hidden = !f || !S.gear.sonar; for (const i of ['bBack', 'ten', 'pw', 'bNpc', 'cmd', 'bBoss', 'bBoon']) $(i).hidden = true; $('mates').replaceChildren(); $('names').replaceChildren(); }
 async function sail(z) { if (busySail) return; if (z === 'xmas' && !xmasOpen()) return U.toast('ด่านคริสต์มาสปิดแล้ว เจอกันปีหน้า'); busySail = true; const L = $('sailing'); $('harbor').hidden = true; L.hidden = false; L.querySelector('b').textContent = 'กำลังแล่นไป' + ZONE[z].name; try { await A.loadZone(z, p => { L.querySelector('i').style.width = p * 100 + '%'; }); } catch (e) { U.toast('โหลดโซนไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); L.hidden = true; busySail = false; home(); return; } L.hidden = true; busySail = false; mode = 'fish'; layout(); enter(z); SV.record('sail',z); SV.save(); SV.flush(true); if (S.seal) { const n = F.fish.length; lucky({ x: 0, y: 0, big: true }); if (F.fish.length > n) { S.seal--; SV.record('seal'); F.fish.slice(n).forEach(f => { f.life = 400; }); setTimeout(() => U.toast('ยันต์ทำงาน! มีปลา Epic ขึ้นไปว่ายรออยู่ในโซนนี้'), 900); } } evk = events(z).map(e => e.id).join(); need0 = 0; idleT = 0; R.V.cx = 0; R.V.cy = -R.V.H * .5; show(true); hint(tip_()); U.hud(); const ev = events(z).filter(e => e.id !== 'festival'); if (ev.length) U.toast(ev[0].name + ': ' + ev[0].desc); }
 function hint(s) { if ($('hint').textContent !== s) $('hint').textContent = s; }
-const tip_ = () => { const c = S.st.caught; if (F.phase === 'idle') return c < 3 ? 'กดค้างแล้วปล่อยเพื่อโยน' : S.box.length >= g('box').cap ? 'กล่องเต็มแล้ว กลับท่าเรือไปขายปลา' : ''; if (F.phase === 'charge') return 'ปล่อยนิ้วเพื่อโยน'; if (F.phase === 'wait') return c < 4 ? 'รอปลาตอด อย่าเพิ่งตวัด จนเห็นเครื่องหมาย !' : ''; return ''; };
+const tip_ = () => {
+  if(F.tracking && !F.boss) {
+    const l=byZone(F.z.id);
+    if(F.phase==='idle'||F.phase==='charge') return l.name+' · '+(aim(l.id,F.t)==null?'โยนเบ็ด':'ปล่อยในกรอบสีขาว');
+    if(F.phase==='wait' && !F.suitor && l.id==='moonveil') return 'นิ่งไว้ · '+Math.max(0,3-F.huntWait).toFixed(1);
+  }
+  const c = S.st.caught; if (F.phase === 'idle') return c < 3 ? 'กดค้างแล้วปล่อยเพื่อโยน' : S.box.length >= g('box').cap ? 'กล่องเต็มแล้ว กลับท่าเรือไปขายปลา' : ''; if (F.phase === 'charge') return 'ปล่อยนิ้วเพื่อโยน'; if (F.phase === 'wait') return c < 4 ? 'รอปลาตอด อย่าเพิ่งตวัด จนเห็นเครื่องหมาย !' : ''; return ''; };
 // ---------- ปุ่ม
 const hold = (id, dn, up) => { const e = $(id); e.addEventListener('pointerdown', v => { v.preventDefault(); try { e.setPointerCapture(v.pointerId); } catch (x) {} AU.start(); dn(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(k, up); e.addEventListener('contextmenu', v => v.preventDefault()); };
 const canPlay = () => !SV.clash && !SV.trading && mode === 'fish' && !U.isOpen(); const down = () => { if (canPlay()) { press(); $('act').classList.add('dn'); } }, up = () => { release(); $('act').classList.remove('dn'); };
@@ -33,11 +40,11 @@ addEventListener('blur', () => { up(); F.up = F.down = false; }); document.addEv
 let msg = '', msgT = 0; const say = (s, d = 1.8) => { msg = s; msgT = d; };
 listen({
   huntHint: t=>say(t,3),
-  keeper: async ()=>{
+  keeper: async spec=>{
     SV.save();
     const ok=await SV.push();
     if(SV.clash || F.phase!=='card') return;
-    if(ok && S.hunt===2) { sfx.epic(); U2.huntLog(true); }
+    if(ok && (spec.legend?S.legends.won.includes(spec.id):S.hunt===2)) { sfx.epic(); U2.huntLog(true); }
     else { finish(); U.toast('ตรวจผลในสมุดตำนานเมื่อเชื่อมต่ออีกครั้ง'); }
   },
   offline: () => U.toast('เชื่อมต่อเซิร์ฟเวอร์ก่อนโยนเบ็ดอีกครั้ง'),
@@ -47,7 +54,7 @@ listen({
   bossLost: (b, w) => { bossEnd(b, false); SV.record('lost',b.id); say({ snap: 'สายขาด! ', escape: 'สายหย่อน บอสหลุดไป ', spook: 'บอสเบื่อแล้วว่ายจากไป ' }[w] + 'ตกอีก 6 ตัวเพื่อท้าใหม่', 5); S.st.lost++; SV.save(); },
   bossWin: (b, sec) => { const r = bossEnd(b, true, sec), rb = r.first ? RUBY.bossFirst : RUBY.boss, x = Math.round(r.xp * (1 + mod('xp') / 100) * mateXp()); T.bosses++; BT.boss();  T.coins += r.coins; T.xp += x; NT.caught(b.id, 1); SV.save(); SV.flush(true); setTimeout(() => { if(SV.clash) return; U2.bossCard(b, { ...r, ruby: rb, xp: x, sec: Math.round(sec) }); grow(gainXp(x)); U.hud(); }, 420); },
   caught: c => {
-    const d = S.dex[c.id], isNew = !d, isRec = d && c.s > d.s, f = FISH_BY_ID[c.id], p = price(c.id, c.s), lines = [], bonus = isNew ? Math.round(p * .6) + 10 : 0; if(F.trace.hunt==='carrier') lines.push('<b class="rbl">พบแหวนทอง! เปิดเมนูเหยื่อเพื่อเกี่ยวแหวน</b>');
+    const d = S.dex[c.id], isNew = !d, isRec = d && c.s > d.s, f = FISH_BY_ID[c.id], p = price(c.id, c.s), lines = [], bonus = isNew ? Math.round(p * .6) + 10 : 0; if(F.trace.signal) lines.push('<b class="rbl">กลีบเรืองแสง '+S.legends.petals.length+'/3 · เปิดสมุดเพื่อตามรอยต่อ</b>'); if(F.trace.hunt==='carrier') lines.push('<b class="rbl">พบแหวนทอง! เปิดเมนูเหยื่อเพื่อเกี่ยวแหวน</b>');
     let cash = 0; S.dex[c.id] = { n: (d?.n || 0) + 1, s: Math.max(d?.s || 0, c.s) }; S.st.caught++; BT.caught();
     const pay = (n, t) => { n = Math.max(1, Math.round(n)); cash += n; lines.push(`${t} +${n.toLocaleString('en-US')}`); }; if (bonus) pay(bonus, 'โบนัสค้นพบ'); if (mod('cash')) pay(p * mod('cash') / 100, 'พรนักสะสม'); if (has('paw')) pay(p * .08, 'แมวคาบเหรียญ'); if (has('santa') && S.st.caught % 5 === 0) pay(p, 'ถุงของขวัญ'); if (catchBonus(F.ticket).gift) pay(p, 'ของขวัญจากคันดาว');
     const x = Math.round(xpOf(f) * (isNew ? 1.6 : 1) * (1 + mod('xp') / 100) * mateXp()); lines.push(`EXP +${x}${mateXp() > 1 ? ` (เล่นกับเพื่อน ×${mateXp()})` : ''}`); const rb = RUBY_FISH[f.rarity] ? RUBY_FISH[f.rarity]+catchBonus(F.ticket).ruby : 0; if (rb) lines.unshift(`<b class="rbl">รูบี้ +${rb}</b>`); S.coins += cash; S.st.earned += cash; T.xp += x; if (isNew) T.news++; TR.caught(c, f, cash);
@@ -57,7 +64,7 @@ listen({
   }
 });
 const grow = r => { if (r.up) { sfx.level(); U.toast(`เลเวล ${r.up}! แรงสู้ +${r.up - 1}%`); } r.got.forEach(U2.gotDeco); };
-TR.wire({ spot:(id,data)=>{ SV.record('spot',id,data); SV.save(); }, say: s => { say(s, 3); sfx.ping(); }, xp: grow, lucky, shoal, got: (a, b, id) => { if (id) U2.gotDeco(id); else sfx.win(); U.toast(a + ': ' + b); U.hud(); SV.save(); } });
+TR.wire({ spot:(id,data)=>{ const n=findMap(S,F.z.id,id); if(n) U.toast('เศษแผนที่โบราณ '+n+'/3'); SV.record('spot',id,data); SV.save(); }, say: s => { say(s, 3); sfx.ping(); }, xp: grow, lucky, shoal, got: (a, b, id) => { if (id) U2.gotDeco(id); else sfx.win(); U.toast(a + ': ' + b); U.hud(); SV.save(); } });
 // ---------- เล่นกับเพื่อน
 let ask = false; const viewing = v => U.isOpen() && U.view === v;
 NT.listen({
@@ -88,9 +95,12 @@ U.bind({
 function fishHud() {
   const p = F.phase, q = F.suitor, a = $('act'), T = $('actT'); let s = 'โยนเบ็ด', cls = ''; if (p === 'charge') s = 'ปล่อย!'; if (p === 'fly' || p === 'back' || p === 'card') { s = '…'; cls = 'calm'; } if (p === 'wait') { s = 'กระตุก'; cls = 'calm'; if (q && q.mode === 'fake') s = 'รอ!'; else if (q && q.mode === 'bite') { s = 'ตวัด!'; cls = 'hot'; } else if (q && q.mode !== 'look') s = 'รอ…'; } if (p === 'fight') s = 'ดึง';
   if (T.textContent !== s) T.textContent = s; a.classList.toggle('calm', cls === 'calm'); a.classList.toggle('hot', cls === 'hot'); $('bBack').hidden = p !== 'wait'; $('bNpc').hidden = !(F.z.npc && p === 'idle'); if (F.z.npc && $('npcN').textContent !== 'คุยกับ' + F.z.npcName) $('npcN').textContent = 'คุยกับ' + F.z.npcName; U.sideHud(p === 'idle'); $('dep').hidden = p === 'fight'; $('bl').hidden = p === 'fight'; $('pw').hidden = p !== 'charge'; if (p === 'charge') $('pw').firstElementChild.style.clipPath = `inset(0 ${100 - F.power * 100}% 0 0)`;
-  const f = F.fight; $('ten').hidden = !(p === 'fight' && f); if (f && p === 'fight') { $('tNow').style.left = Math.min(100, Math.max(0, f.T)) + '%'; $('tSta').style.transform = `scaleX(${f.sta})`; $('tHp').style.transform = `scaleX(${Math.max(0, f.hp)})`; const m = f.cmd ? f.spec.hunt ? 'ปลดตรา '+(f.sealIndex+1)+'/3' : (f.spec.move_ || 'ท่าประจำตัว') : f.mode === 'feint' ? 'หลอก! ยังไม่พุ่งจริง' : f.T > f.hi ? 'สายจะขาด ปล่อยนิ้ว!' : f.T < LO + 3 && !F.press ? 'หย่อนไป ดึง!' : f.mode === 'tell' ? 'จะพุ่งแล้ว!' : f.mode === 'burst' ? 'พุ่ง! ผ่อนสาย' : f.mode === 'frozen' ? 'แช่แข็งอยู่ ดึงเต็มที่!' : f.mode === 'anchor' ? 'มันเกาะนิ่ง รอก่อน' : f.mode === 'rest' ? 'พักอยู่ ดึงเลย' : 'กดค้างเพื่อดึง'; if ($('tMsg').textContent !== m) $('tMsg').textContent = m; const d = (f.d / F.z.ppm).toFixed(F.z.ppm > 5 ? 1 : 0) + ' ม.'; if ($('tDist').textContent !== d) $('tDist').textContent = d; }
+  const target=p==='charge' && F.tracking && !F.boss?aim(byZone(F.z.id).id,F.t):null;
+  $('pw').classList.toggle('marked',target!=null);
+  if(target!=null) $('pw').style.setProperty('--mark',((target-.115)*100)+'%');
+  const f = F.fight; $('ten').hidden = !(p === 'fight' && f); if (f && p === 'fight') { $('tNow').style.left = Math.min(100, Math.max(0, f.T)) + '%'; $('tSta').style.transform = `scaleX(${f.sta})`; $('tHp').style.transform = `scaleX(${Math.max(0, f.hp)})`; const m = f.cmd ? f.spec.legend ? f.spec.move_+' '+(f.sealIndex+1)+'/3' : f.spec.hunt ? 'ปลดตรา '+(f.sealIndex+1)+'/3' : (f.spec.move_ || 'ท่าประจำตัว') : f.mode === 'feint' ? 'หลอก! ยังไม่พุ่งจริง' : f.T > f.hi ? 'สายจะขาด ปล่อยนิ้ว!' : f.T < LO + 3 && !F.press ? 'หย่อนไป ดึง!' : f.mode === 'tell' ? 'จะพุ่งแล้ว!' : f.mode === 'burst' ? 'พุ่ง! ผ่อนสาย' : f.mode === 'frozen' ? 'แช่แข็งอยู่ ดึงเต็มที่!' : f.mode === 'anchor' ? 'มันเกาะนิ่ง รอก่อน' : f.mode === 'rest' ? 'พักอยู่ ดึงเลย' : 'กดค้างเพื่อดึง'; if ($('tMsg').textContent !== m) $('tMsg').textContent = m; const d = (f.d / F.z.ppm).toFixed(F.z.ppm > 5 ? 1 : 0) + ' ม.'; if ($('tDist').textContent !== d) $('tDist').textContent = d; }
   $('bph').hidden = !f?.boss; if (f?.boss) [...$('bph').children].forEach((e, i) => { e.className = i < f.ph ? 'no' : i === f.ph ? 'on' : ''; }); if (f) { const w = f.hi - 16 + '%', o = document.querySelector('.z.ok'); if (o.style.width !== w) o.style.width = w; }
-  const c = p === 'fight' && f?.cmd, C = $('cmd'); C.hidden = !c; if (c) { const w = c.w > 0, m = w ? { stop: 'เตรียมหยุดดึง', hold: 'เตรียมกดค้าง', mash: 'เตรียมแตะรัว' }[c.k] : { stop: 'หยุดดึง!', hold: 'กดค้าง!', mash: `แตะรัว! ${Math.min(c.n, c.need)}/${c.need}` }[c.k]; C.className = c.k + (w ? ' warn' : ''); if (C.children[0].textContent !== m) C.children[0].textContent = m; C.children[1].style.transform = `scaleX(${w ? 1 - c.w / c.w0 : c.k === 'mash' ? c.n / c.need : c.t / CMD[c.k].t})`; }
+  const c = p === 'fight' && f?.cmd, C = $('cmd'); C.hidden = !c; if (c) { const w = c.w > 0, m = c.label || (w ? { stop: 'เตรียมหยุดดึง', hold: 'เตรียมกดค้าง', mash: 'เตรียมแตะรัว' }[c.k] : { stop: 'หยุดดึง!', hold: 'กดค้าง!', mash: `แตะรัว! ${Math.min(c.n, c.need)}/${c.need}` }[c.k]); C.className = f.spec.id==='moonveil'?'warn':c.k + (w ? ' warn' : ''); C.classList.toggle('legend',!!f.spec.legend); if (C.children[0].textContent !== m) C.children[0].textContent = m; C.children[1].style.transform = `scaleX(${w ? 1 - c.w / c.w0 : c.k === 'mash' ? c.n / c.need : c.t / (c.period||CMD[c.k].t)})`; }
   hint(msgT > 0 && msg ? msg : tip_());
 }
 let sT = 0; const RN = { rain: .05, storm: .1 }; R.onThunder.f = () => sfx.thunder();

@@ -5,6 +5,13 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), P = 
 for (const d of ['js', 'data']) for (const f of fs.readdirSync(path.join(P, d))) { const s = rd(`${d}/${f}`); for (const m of s.matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) ok(fs.existsSync(path.join(P, d, m[1])), `${d}/${f} อ้างไฟล์ที่ไม่มี ${m[1]}`); }
 const D = async f => import(pathToFileURL(path.join(P, 'data', f + '.js'))), [{ FISH, FISH_BY_ID, RARITY }, { ALLZ, ZONE }, { BOSSES }, { RODS, ROD, ROD_QUESTS }, { GEAR, BAITS }, { DECO, DECO_BY, SLOTS }, { RARE }, { EV, SEASONS, WEATHER }, { AV_N, CAST, HAIR2, HAT, ACC, GLASS, TOP, BOT, FULL, BAG }] = await Promise.all(['fish', 'zones', 'bosses', 'rods', 'gear', 'deco', 'merchant', 'events', 'style'].map(D));
 const {keeper}=await D('hunt');
+const {legends,flowers}=await D('legends');
+ok(new Set([keeper,...legends].map(l=>l.zone)).size===6,'one hunt per permanent zone');
+for(const l of legends) {
+  ok(!FISH_BY_ID[l.id] && l.depth<=ZONE[l.zone].tiers.at(-1).to,l.id+' outside common pool');
+  ok(png('assets/fish/'+l.id+'.png').join()==='1280,288',l.id+' animation');
+}
+for(const [bait,id] of Object.entries(flowers)) ok(BAITS[bait] && FISH_BY_ID[id]?.zone==='reef',id+' petal');
 ok(!FISH_BY_ID[keeper.id] && keeper.rarity==='mythic','guardian must stay outside random pools');
 ok(png('assets/fish/ringkeeper.png').join() === '1280,288','guardian sprite sheet');
 ok(png('assets/hunt-ring.png').join() === '24,24','ring icon');

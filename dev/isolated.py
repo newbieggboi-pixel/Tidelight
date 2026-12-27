@@ -26,7 +26,7 @@ BrowserType.launch = launch
 Browser.new_context = context
 if __name__=='__main__':
     path=Path(__file__).resolve().parent
-    if sys.argv[1] not in ('mobile.py','security.py','smoke.py','hunt.py'):
+    if sys.argv[1] not in ('mobile.py','security.py','smoke.py','hunt.py','legends.py'):
         raise SystemExit('local suites only')
     sys.argv=sys.argv[1:]
     runpy.run_path(str(path/sys.argv[0]),run_name='__main__')

@@ -1,5 +1,6 @@
 // Keep replay synchronous. state.js has module-local state, which must be reinitialized
 // for every request and never shared across an await. No user-supplied save is committed.
+import {byId,byZone,blocked,flowers,budding,targetDepth,aim,findMap} from '../../public/data/legends.js';
 import { keeper, bottom } from '../../public/data/hunt.js';
 import * as st from '../../public/js/state.js';
 import { S, T, N } from '../../public/js/state.js';
@@ -60,9 +61,27 @@ function buy(v,hour,now) {
   return -item.cost;
 }
 function replay(a,db,used) {
-  const raw=db.casts[a.ticket], boss=own(BOSS,a.id), f=boss?BOSS[a.id]:a.id===keeper.id?keeper:FISH_BY_ID[a.id];
+  const raw=db.casts[a.ticket], boss=own(BOSS,a.id), f=boss?BOSS[a.id]:a.id===keeper.id?keeper:byId(a.id)||FISH_BY_ID[a.id];
   let c=raw;
-  if(a.hunt || f?.hunt) {
+  if(f?.legend || a.signal) {
+    const l=byZone(T.zone), sig=a.signal;
+    const [zone,kind,day,min,issuedDepth]=(raw?.zone||'').split(':');
+    check(l && sig && f && a.hunt===f.id && zone===l.zone && kind===f.id && S.zones.includes(l.zone),'cast');
+    const depth=targetDepth(l,S), target=aim(l.id,sig.at);
+    check(+issuedDepth===depth && sig.depth===depth && st.g('line').depth>=depth && a.d>=depth*ZONE[l.zone].ppm-30 && a.s===1,'cast');
+    check(Number.isFinite(sig.at) && Number.isFinite(sig.power) && sig.power>=0 && sig.power<=1 && (target==null || Math.abs(sig.power-target)<=.115),'cast');
+    check(Number.isFinite(sig.still) && sig.still>=(l.id==='moonveil'?3:.85) && raw.age>=sig.still,'cast');
+    const at={...S,day:+day,min:+min,bait:sig.bait,lamp:false};
+    const elapsed=(a.spawnDay-at.day)*1440+a.spawnMin-at.min;
+    check(elapsed>=-.1 && elapsed<=raw.age*2.4+4 && !blocked(l,at,T.storm),'cast');
+    check(!blocked(l,{...at,day:a.spawnDay,min:a.spawnMin},T.storm),'cast');
+    if(budding(l,S)) {
+      check(f.id===flowers[sig.bait],'cast');
+      if(!st.has('nobait')) bait(sig.bait,-1);
+      S.legends.petals.push(f.id);
+    } else check(f===l,'cast');
+    c={...raw,zone:l.zone};
+  } else if(a.hunt || f?.hunt) {
     check(raw && raw.zone==='pond:'+a.hunt && st.g('line').depth>=bottom && a.s===1 && a.d>=500,'cast');
     if(a.hunt==='carrier') {
       check(!S.hunt && f?.id==='coin' && S.baits.dough>0 && st.phase(a.spawnMin)==='day','cast');
@@ -142,7 +161,7 @@ function verify(db,input,cursor) {
       case 'sail': {
         check(own(ZONE,v) && (S.zones.includes(v) || db.shared.includes(v) || v==='xmas' && xmasOpen(new Date(db.now))));
         S.zone=v;
-        Object.assign(T,{on:true,zone:v,boons:[],st:{},n:0,news:0,found:0,need:0,started:db.now,used:[],bet:0});
+        Object.assign(T,{on:true,storm:st.weatherId(v)==='storm',zone:v,boons:[],st:{},n:0,news:0,found:0,need:0,started:db.now,used:[],bet:0});
         break;
       }
       case 'home':
@@ -158,8 +177,8 @@ function verify(db,input,cursor) {
         check(T.on);
         const [f,sec]=replay(a,db,used);
         if(f.hunt) {
-          S.hunt=2;
-          reward('hunt:ringkeeper',RUBY_FISH.mythic);
+          if(f.legend) S.legends.won.push(f.id); else S.hunt=2;
+          reward('hunt:'+f.id,RUBY_FISH.mythic);
           break;
         }
         if(a.hunt==='carrier') S.hunt=1;
@@ -252,6 +271,7 @@ function verify(db,input,cursor) {
         check(cast.age+.1>=count*.7);
         meta.lastSpot={at:cast.started,ticket:a.ticket,index:a.index,count};
         T.found++;
+        findMap(S,T.zone,v);
         const prize=spotPrize(v,a.ticket,T.found);
         st.gainXp(12*(1+ZN[T.zone][2])*(1+st.mod('xp')/100));
         if(v==='shrine') T.need++;

@@ -1,4 +1,6 @@
 // หน้าต่างของระบบรุ่น 3: พิพิธภัณฑ์ ห้องแต่งตัว บอส พรประจำเที่ยว ซานต้า และเล่นกับเพื่อน
+import { legends,byZone,blocked,flowers,targetDepth } from '../data/legends.js';
+import { BAITS } from '../data/gear.js';
 import { keeper, title, bottom } from '../data/hunt.js';
 import { S, T, N, g, level, mod, has, power, price, kg, fmtKg, tank, steps, tankGift, tankFull, income, rounds, xq, give, latest, base, bossReady, bossNeed, bossCoins, rodPower, mateXp, mateCoin } from './state.js'; import { FISH, FISH_BY_ID, RARITY, ZN } from '../data/fish.js'; import { ALLZ, ZONE } from '../data/zones.js'; import { BOSS, BOSS_OF, BOSS_NEED } from '../data/bosses.js'; import { DECO, DECO_BY, SLOTS, STAT, PS } from '../data/deco.js'; import { BOON } from '../data/trip.js'; import { XQ, XMAS } from '../data/xmas.js'; import { ROD } from '../data/rods.js';
 import { frame, ic, fmtN, tag, fimg, toast, open, close, redraw, $, rimg, dexBody, raw, isOpen, view as cur } from './ui.js'; import { img, meta, icon, thumb, deco } from './assets.js'; import { sfx } from './audio.js'; import { save, flush, record, cloud } from './save.js'; import * as TR from './trip.js'; import * as NT from './net.js'; import { F } from './fishing.js'; import * as U3 from './ui3.js'; import { figure } from './avatar.js'; import { PLACE } from './pier.js'; import { RUBY, RUBY_FISH } from '../data/merchant.js';
@@ -7,7 +9,32 @@ const dimg = (d, st = '') => `<img class="fx" alt="" src="${deco[SLOTS[d.slot].s
 // ---------- พิพิธภัณฑ์
 let mt = 'tank', mz = 'pond', guest = null; const bgs = {};
 // This display is a permanent trophy. It never displaces a tank fish.
-export function huntLog(card=false) {
+function huntTabs(zone) {
+  return `<div class="tabs mythical">${[keeper,...legends].map(l=>
+    `<button class="${l.zone===zone?'on':''}" data-a="legend" data-v="${l.zone}">${(l===keeper?S.hunt===2:S.legends.won.includes(l.id))?'✓ ':''}${ZONE[l.zone].name}</button>`).join('')}</div>`;
+}
+function legendLog(l,card) {
+  const won=S.legends.won.includes(l.id), here=F.on && F.z.id===l.zone;
+  const depth=targetDepth(l,S), active=here && F.tracking;
+  const why=!here?'ออกเรือไป'+ZONE[l.zone].name:!S.zones.includes(l.zone)?'ปลดล็อกด่านนี้ก่อน':
+    g('line').depth<depth?'อัปเกรดสายให้ถึง '+depth+' ม.':blocked(l,S,F.storm);
+  const clues=l.id==='wreckking'?'เศษแผนที่ '+S.legends.maps+'/3':l.id==='tidebloom'?
+    Object.entries(flowers).map(([bait,id])=>(S.legends.petals.includes(id)?'✓ ':'')+BAITS[bait].name+' → '+FISH_BY_ID[id].name).join('<br>'):'';
+  const body=won?`<div class="huntDisplay"><canvas id="tk" width="640" height="190" aria-label="${l.name}"></canvas>
+    <div>${tag('mythic')}<h3>${l.name}</h3><p>${ZONE[l.zone].name} · ${l.depth} ม.</p>
+    <div class="card">ฉายา ${l.title}</div><p>${ic('ruby')} รับแล้ว ${RUBY_FISH.mythic} รูบี้ · ครั้งเดียว</p>
+    ${card?'<button class="btn b2" data-a="cardok">จัดแสดงแล้ว · ปิด</button>':''}</div></div>`:
+    `<div class="sum"><h3>${l.name} · ${depth} ม.</h3>${tag('mythic')}</div>
+    <div class="card"><div><p>${l.hint}</p><b>${clues}</b></div></div>
+    <div class="sum"><p>${why||'พลาดแล้วลองซ้ำได้'}</p>
+    ${active||!why?`<button class="btn b2" data-a="track">${active?'หยุดตามรอย':'ตามรอย'}</button>`:''}</div>`;
+  if(card) raw(`<div class="panel"><div class="bd">${body}</div></div>`);
+  else frame(won?'หอแห่งตำนาน':'สมุดคำใบ้',huntTabs(l.zone)+body);
+  if(won) drawTank($('tk'),l.zone,{},[],l.id);
+}
+export function huntLog(card=false,zone=F.on?F.z.id:'pond') {
+  const l=byZone(zone);
+  if(l) return legendLog(l,card);
   const done=S.hunt===2, ring=S.hunt===1;
   const hint=ring
     ? 'แหวนสั่นสองครั้งก่อนมีเสียงเรียกครั้งที่สาม เกี่ยวแหวนแทนเหยื่อที่ก้นบึง 15 ม. รอให้กัดจริง แล้วปล่อยสาย กดค้าง และแตะรัวตามสัญญาณ แหวนไม่หายหากพลาด'
@@ -26,8 +53,8 @@ export function huntLog(card=false) {
     <div class="sum"><details><summary>ดูคำใบ้เพิ่ม</summary><p>${status}</p></details>
     ${ring && F.on && F.z.id==='pond'?'<button class="btn b2" data-a="ring">เกี่ยวแหวน</button>':''}</div>`;
   if(card) raw(`<div class="panel"><div class="bd">${content}</div></div>`);
-  else frame(done?'หอแห่งตำนาน':'สมุดคำใบ้',content);
-  if(done) drawTank($('tk'),'pond',{},[],true);
+  else frame(done?'หอแห่งตำนาน':'สมุดคำใบ้',huntTabs('pond')+content);
+  if(done) drawTank($('tk'),'pond',{},[],keeper.id);
 }
 export function museumView() {
   const zs = ALLZ.filter(z => z.id !== 'xmas' || tank('xmas').length || S.xq.c), tabs = `<div class="tabs"><button data-a="huntlog">ตำนาน</button><button data-a="mt" data-v="tank" class="${mt === 'tank' ? 'on' : ''}">ตู้ปลา</button><button data-a="mt" data-v="book" class="${mt === 'book' ? 'on' : ''}">สมุดปลา</button></div>`;
@@ -44,7 +71,7 @@ function drawTank(cv, z, aq, bosses, exhibit=false) {
     if(exhibit) {
       const dir=Math.cos(t*.34)>0?1:-1;
       x.save(); x.translate(Math.round(320+200*Math.sin(t*.34)),Math.round(96+9*Math.sin(t*1.6))); x.scale(dir,1);
-      x.drawImage(img.f_ringkeeper,Math.floor(t*7.5)%8*160,0,160,96,-100,-60,200,120); x.restore();
+      x.drawImage(img['f_'+exhibit],Math.floor(t*7.5)%8*160,0,160,96,-100,-60,200,120); x.restore();
     }
     if (!exhibit && !P.length) { x.fillStyle = '#e9fff4'; x.font = '500 18px Mitr,sans-serif'; x.textAlign = 'center'; x.fillText('ตู้นี้ยังว่างอยู่', W / 2, 90); } requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
@@ -101,6 +128,19 @@ export function tradeView() {
 }
 export const ACT2 = {
   huntlog:()=>open(huntLog),
+  legend:z=>open(()=>huntLog(false,z)),
+  track:()=>{
+    if(!F.on || F.phase!=='idle' || F.boss) return toast('เก็บสายและจบการท้าบอสก่อน');
+    const l=byZone(F.z.id);
+    if(!l) return;
+    if(!F.tracking) {
+      const why=blocked(l,S,F.storm);
+      if(why) return toast(why);
+      S.depth=targetDepth(l,S);
+    }
+    F.tracking=!F.tracking; save(); close(); sfx.ping();
+    toast(F.tracking?'ตามรอย · '+S.depth+' ม.':'หยุดตามรอยแล้ว');
+  },
   ring:()=>{
     if(S.hunt!==1 || !F.on || F.z.id!=='pond' || F.boss || F.phase!=='idle') return toast('เก็บสายและจบการท้าบอสก่อนเกี่ยวแหวน');
     F.ring=true; S.depth=bottom; save(); close(); sfx.ping(); toast('เกี่ยวแหวนแล้ว โยนเบ็ดที่ 15 ม. ได้เลย');

@@ -1,3 +1,5 @@
+import {byZone,flowers,blocked,budding,targetDepth,aim} from '../data/legends.js';
+import {weatherId} from './state.js';
 import { keeper, bottom } from '../data/hunt.js';
 import { record, push, rpc, cloud, clash } from './save.js';
 import { fightGear, fightRandom, catchBonus } from './rules.js';
@@ -7,12 +9,24 @@ function ticket() {
   F.ticket=null; F.requesting=!!code;
   F.huntCast=!F.boss && F.z.id==='pond' && S.depth>=bottom
     ? (F.ring && S.hunt===1 ? 'keeper' : !S.hunt && S.bait==='dough' && phase()==='day' ? 'carrier' : '') : '';
+  F.signal=null;
+  if(F.tracking && !F.boss) {
+    const l=byZone(F.z.id), reason=blocked(l,S,F.storm), target=aim(l.id,F.t);
+    const miss=target!=null && Math.abs(F.power-target)>.115;
+    if(reason || miss || S.depth!==targetDepth(l,S)) {
+      F.phase='idle'; F.requesting=false;
+      on.huntHint?.(reason || (miss?'พลาดจุดสัญญาณ ลองโยนใหม่':'เปิดสมุดแล้วตามรอยใหม่เพื่อตั้งความลึก'));
+      return;
+    }
+    F.huntCast=budding(l,S)?flowers[S.bait]:l.id;
+    F.signal={power:F.power,at:F.t,depth:S.depth,bait:S.bait};
+  }
   F.huntWait=0;
   const issue=async()=>{
     if(!F.huntCast) return rpc('tl_cast',{p_code:code,p_zone:F.z.id});
     const kind=F.huntCast;
     if(!await push() || n!==castId || !F.on || clash || code!==cloud.code) return null;
-    return rpc('tl_hunt_cast',{p_code:code,p_kind:kind});
+    return rpc(F.signal?'tl_legend_cast':'tl_hunt_cast',{p_code:code,p_kind:kind});
   };
   if(code && !clash) issue().then(id=>{
     if(n===castId && code===cloud.code) F.ticket=id;
@@ -30,7 +44,7 @@ export const tierOf = m => { const i = F.z.tiers.findIndex(t => m <= t.to); retu
 export function hand() { const b = Math.round(Math.sin(F.t * (F.rough > 1 ? 1.9 : 1.3)) * 1.4 * (F.rough || 1)); return { x: BX + F.z.seatX + 14, y: F.z.boatY + F.z.seatY + 41 + b, b }; }
 export function rodFrame() { if (F.phase === 'charge') return 1; if (F.pole > 0) return 2; if (F.phase === 'fight') { const T = F.fight.T; return T < 28 ? 0 : T < 45 ? 3 : T < 62 ? 4 : T < 82 ? 5 : 6; } return F.bob > .02 ? 3 : 0; }
 export function tip() { const h = hand(), f = meta.rods.frames[rodFrame()]; return { x: h.x + f[1], y: h.y + f[2] }; }
-export function enter(zone) { F.ring=false; F.huntCast=''; F.z = ZONE[zone]; S.zone = zone; Object.assign(F, { on: true, phase: 'idle', fish: [], suitor: null, fight: null, fx: [], ink: [], bub: [], evT: 6, caught: null, press: false, boss: null, bossT: 0 }); if (meta.fish) S.depth = cl(S.depth, 40 / F.z.ppm, maxM()); for (let t = 0; t < F.z.tiers.length; t++) { let n = 0; while (F.fish.filter(f => f.tier === t).length < quota(t) && n++ < 30) spawn(t, true); } restHook(); TR.ground(gnd, () => maxM() * F.z.ppm); TR.start(zone); }
+export function enter(zone) { F.tracking=false; F.storm=weatherId(zone)==='storm'; F.ring=false; F.huntCast=''; F.z = ZONE[zone]; S.zone = zone; Object.assign(F, { on: true, phase: 'idle', fish: [], suitor: null, fight: null, fx: [], ink: [], bub: [], evT: 6, caught: null, press: false, boss: null, bossT: 0 }); if (meta.fish) S.depth = cl(S.depth, 40 / F.z.ppm, maxM()); for (let t = 0; t < F.z.tiers.length; t++) { let n = 0; while (F.fish.filter(f => f.tier === t).length < quota(t) && n++ < 30) spawn(t, true); } restHook(); TR.ground(gnd, () => maxM() * F.z.ppm); TR.start(zone); }
 export function leave() { F.on = false; F.boss = null; F.fight = null; F.suitor = null; }
 function restHook() { const t = tip(); F.hook.x = t.x + 1; F.hook.y = t.y + 22; }
 const quota = t => (F.z.id === 'pond' || F.z.id === 'reef' ? 6 : 5) * (events(F.z.id).some(e => e.school) ? 1.7 : 1) + (t === 1 ? 1 : 0);
@@ -67,6 +81,26 @@ export const lucky = s => { for (let i = 0; i < (s.big ? 1 : 2); i++) { const n 
 export const shoal = s => { const p = FISH.filter(f => f.zone === F.z.id && fishNow(f) && ORDER.indexOf(f.rarity) < 3); for (let i = 0; i < 7; i++) { const n = F.fish.length, f0 = p[Math.random() * p.length | 0]; if (!f0) return; add(f0, false); for (const f of F.fish.slice(n)) { f.x = cl(s.x + R(-110, 110), F.z.bw + 60, F.z.w - 60); f.y0 = f.y = cl(s.y + R(-50, 30), 24, Math.max(30, gnd(f.x) - f.h)); f.life = 60; } } };
 function hunt(dt) {                                                               // ปลาเห็นเหยื่อ -> เข้ามาดู -> ตอด -> กัดจริง
   const h = F.hook; let q = F.suitor; const lure = (g('sonar').lure || 1) * (weather(F.z.id).notice || 1) * (1 + mod('notice') / 220), glowRod = pas('lureglow'); if (F.boss && !q && F.boss.t <= 0) { q = F.suitor = F.boss.f; q.mode = 'look'; q.n = 3 + RI(0, 1); q.tm = .4; q.wait = 0; }
+  if(F.signal && F.huntCast && !F.boss && !q) {
+    const l=byZone(F.z.id), why=blocked(l,S,F.storm), moon=l.id==='moonveil';
+    if(why || S.depth!==F.signal.depth || S.bait!==F.signal.bait) {
+      reelIn(); on.huntHint?.(why||'เหยื่อหรือระดับสายเปลี่ยน ลองตามรอยใหม่'); return;
+    }
+    if(gnd(h.x)-8<S.depth*F.z.ppm-4) { reelIn(); on.huntHint?.('น้ำตื้นเกินไป ลองโยนใหม่'); return; }
+    if(Math.abs(h.y-S.depth*F.z.ppm)>4 || moon && (F.twitch>0 || F.up || F.down)) {
+      F.huntWait=0; return;
+    }
+    if((F.huntWait+=dt)<(moon?3:.85)) return;
+    const spec=budding(l,S)?FISH.find(f=>f.id===F.huntCast):l;
+    add({...spec,school:1},true,1);
+    q=F.suitor=F.fish.at(-1);
+    const scale=spec.id==='frosttitan'?1.5:spec.id==='wreckking'?1.25:1;
+    q.sc*=scale; q.w*=scale; q.h*=scale;
+    const dir=h.x>F.z.w/2?1:-1;
+    Object.assign(q,{x:h.x-dir*150,y:h.y-48,dir,mode:'look',n:l===spec?2:1,tm:.5,wait:0,mark:F.huntCast});
+    on.huntHint?.(l===spec?l.move_+' · รอตวัดเมื่อกัดจริง':'กลีบเรืองแสงลอยมาแล้ว');
+    return;
+  }
   if(F.huntCast && !q && !F.boss) {
     if(S.depth<bottom || h.y<bottom*F.z.ppm-3) { F.huntWait=0; return; }
     if((F.huntWait+=dt)<1.2) return;
@@ -100,13 +134,13 @@ export function press() {
   else if (F.phase === 'wait') {
     const q = F.suitor; if (F.lock > 0) return;
     if (q?.mode === 'bite') { F.suitor = null; if(!q.mark) useBait(); const t = tip(), d = Math.hypot(F.hook.x - t.x, F.hook.y - 6) + 10; const gear=fightGear(q.s);
-      F.trace={hunt:q.mark,id:q.s.id,s:q.sz,d,ticket:F.ticket,frames:[],spawnDay:q.spawnDay,spawnMin:q.spawnMin,hookDay:S.day,hookMin:S.min,partyPower:N.power};
+      F.trace={signal:F.signal?{...F.signal,still:F.huntWait}:undefined,hunt:q.mark,id:q.s.id,s:q.sz,d,ticket:F.ticket,frames:[],spawnDay:q.spawnDay,spawnMin:q.spawnMin,hookDay:S.day,hookMin:S.min,partyPower:N.power};
       F.fight = newFight(q.s,q.sz,gear,d,fightRandom(F.ticket)); F.fight.ext = true; F.ff = q; F.f0 = { x: F.hook.x, y: F.hook.y }; F.off = { x: 0, y: 0 }; F.phase = 'fight'; F.bob = 0; q.mode = 'fight'; sfx.hook(); on.hook?.(q); }
     else if (q && ['nib', 'back', 'fake'].includes(q.mode)) { spook(q); F.suitor = null; F.lock = .5; on.early?.(); sfx.lost(); }
     else { F.twitch = 1.6; F.bob = .35; F.hook.vy = -46; sfx.click(); }
   }
 }
-export function release() { if (!F.press) return; F.press = false; if (F.phase === 'charge') { ticket(); F.phase = 'fly'; F.pole = .5; const t = tip(); F.hook.x = t.x; F.hook.y = t.y; const X = BX + F.z.bw + 24 + F.power * Math.min(560, F.z.w - F.z.bw - 190), T = .75; F.hook.vx = (X - t.x) / T; F.hook.vy = (2 - t.y - .5 * 420 * T * T) / T; sfx.cast(); on.cast?.(F.power); } }
+export function release() { if (!F.press) return; F.press = false; if (F.phase === 'charge') { ticket(); if(F.phase==='idle') return; F.phase = 'fly'; F.pole = .5; const t = tip(); F.hook.x = t.x; F.hook.y = t.y; const X = BX + F.z.bw + 24 + F.power * Math.min(560, F.z.w - F.z.bw - 190), T = .75; F.hook.vx = (X - t.x) / T; F.hook.vy = (2 - t.y - .5 * 420 * T * T) / T; sfx.cast(); on.cast?.(F.power); } }
 export function reelIn() { if (F.phase === 'wait') { if (F.suitor) { F.suitor.mode = F.suitor.mark?'flee':'swim'; F.suitor.y0 = F.suitor.y; F.suitor = null; } F.phase = 'back'; } }
 export function splash(x, big) { F.fx.push({ k: 'splash', x, t: 0, s: big ? 1.6 : 1 }); (big ? sfx.big : sfx.splash)(); }
 const bubble = (x, y, n = 1) => { for (let i = 0; i < n && F.bub.length < 90; i++) F.bub.push({ x: x + R(-8, 8), y: y + R(-6, 6), k: RI(0, 3), v: R(16, 38), p: R(0, 6) }); };
@@ -139,15 +173,26 @@ function fightStep(dt) {
   F.trace.frames.push([dt,flags,F.fight.taps]);
   const f = F.fight, q = F.ff, k = f.k, out = stepFight(f, dt, F.press, { light: S.lamp && !pas('lureglow') }), t = tip();
   for (const e of f.ev) { on.fight?.(e, q); if (e === 'tell') sfx.tell(); if (e === 'zap') { sfx.zap(); F.zap = .35; } if (e === 'freeze') { sfx.freeze(); F.frz = 1.4; } if (e === 'burst') { sfx.burst(); bubble(q.x, q.y, 9); if (q.s.boss ? f.ph === 2 && ['ink', 'mud'].includes(q.s.fx) && !has('tentacle') : k.kind === 'ink' && !has('tentacle')) { sfx.ink(); for (let i = 0; i < 4; i++) F.ink.push({ x: R(.12, .88), y: R(.15, .85), t: -i * .07, s: R(2.2, 3.4) }); } } }
-  for (const e of f.ev) if (f.boss || f.spec.hunt) { if (e === 'phase') { F.shake = 1; sfx.thunder(); bubble(q.x, q.y, 24); } if (e === 'warn') sfx.warn(); if (e === 'cmd') sfx.bite(); if (e === 'cmdok') { sfx.win(); F.zap = .35; } if (e === 'cmdfail') { F.shake = 1; sfx.snap(); } if (e === 'feint') sfx.nib(); } if (f.ev.includes('grace')) sfx.freeze();
+  for (const e of f.ev) if (f.boss || f.spec.hunt) { if (e === 'phase') { F.shake = 1; sfx.thunder(); bubble(q.x, q.y, 24); } if(e==='tug') { sfx.nib(); F.shake=.45; navigator.vibrate?.(45); } if (e === 'warn') sfx.warn(); if (e === 'cmd') sfx.bite(); if (e === 'cmdok') { sfx.win(); F.zap = .35; } if (e === 'cmdfail') { F.shake = 1; sfx.snap(); } if (e === 'feint') sfx.nib(); } if (f.ev.includes('grace')) sfx.freeze();
   const p = 1 - f.d / f.d0, X = F.f0.x + (t.x + 20 - F.f0.x) * p, Y = F.f0.y + (9 - F.f0.y) * p, b = f.mode === 'burst'; let ox = Math.sin(f.age * 2.1) * 10, oy = Math.sin(f.age * 1.7) * 7;
   if (b) { ox += f.dash * (k.kind === 'glide' || k.kind === 'jump' ? 80 : 42); if (f.boss ? f.ph === 1 : k.kind === 'dive' || k.kind === 'titan') oy += f.boss ? 110 : 54; if (k.kind === 'jump') oy -= Math.min(150, Y); if (k.kind === 'inflate') { ox *= .3; oy -= 14; } } if (f.mode === 'anchor') { ox = oy = 0; } if (f.cmd && f.spec.hunt) { ox=46*Math.sin(f.age*4); oy=28*Math.cos(f.age*4); } else if (f.cmd) { ox = Math.sin(f.age * 9) * 14; oy = Math.cos(f.age * 7) * 10; }
+  if(f.cmd && q.s.id==='wreckking') {
+    ox=95-f.cmd.gap*1.5; oy=80-f.cmd.gap;
+  }
   F.off.x += (ox - F.off.x) * Math.min(1, dt * 3.4); F.off.y += (oy - F.off.y) * Math.min(1, dt * 3.4); const nx = cl(X + F.off.x, t.x - 10, F.z.w - 60), ny = cl(Y + F.off.y, k.kind === 'jump' && b ? -16 : 7, Math.max(12, gnd(nx) - q.h * .4)); if (q.y > 2 && ny <= 2 || q.y < -2 && ny >= -2) splash(nx, true); q.x = nx; q.y = ny;
   q.dir = b && f.dash > 0 ? 1 : -1; q.t += dt * (b ? 2.6 : f.mode === 'rest' || f.mode === 'anchor' ? .8 : 1.7); if (b && Math.random() < dt * 14) bubble(q.x, q.y); const m = mouth(q); F.hook.x = m.x; F.hook.y = m.y; if (q.y < 14 && Math.random() < dt * 2.4) F.fx.push({ k: 'splash', x: q.x, t: .28, s: .8 });
   if (F.press) { F.rc = (F.rc || 0) - dt; if (F.rc < 0) { F.rc = .1 - g('reel').speed / 2600; sfx.click(); } } if (f.T > f.hi) { F.wn = (F.wn || 0) - dt; if (F.wn < 0) { F.wn = .13; sfx.warn(); if (navigator.vibrate) navigator.vibrate(18); } }
-  if(out==='land' && q.mark==='keeper') {
+  if(out==='land' && F.signal && q.mark) {
+    F.tracking=false;
+    if(!q.s.legend) {
+      const bait=F.signal.bait;
+      if(!has('nobait') && --S.baits[bait]<=0) S.bait='worm';
+      S.legends.petals.push(q.s.id);
+    }
+  }
+  if(out==='land' && q.s.hunt) {
     F.fish=F.fish.filter(e=>e!==q); F.phase='card'; F.press=false; F.ff=F.fight=null; F.ring=false;
-    record('land',null,F.trace); on.keeper?.(); return;
+    record('land',null,F.trace); on.keeper?.(q.s); return;
   }
   if(out==='land' && q.mark==='carrier') {
     if(!has('nobait') && --S.baits.dough<=0) S.bait='worm';
@@ -155,5 +200,5 @@ function fightStep(dt) {
   }
   if (out === 'land' && q.s.boss) { F.fish = F.fish.filter(e => e !== q); splash(q.x, true); F.phase = 'card'; F.press = false; F.boss = null; F.ff = null; const a = f.age; F.fight = null; record('land',null,F.trace); on.bossWin?.(q.s, a); return; }
   if (out === 'land') { F.fish = F.fish.filter(e => e !== q); splash(q.x, q.sz > 1.1 || k.pull > 2); F.phase = 'card'; F.press = false; F.caught = { id: q.s.id, s: q.sz, twin: catchBonus(F.ticket).twin }; record('land',null,F.trace); on.caught?.(F.caught); }
-  else if (out) { q.mode = 'flee'; q.dir = 1; q.life = 2; S.st.lost++; F.phase = 'back'; F.ff = null; F.fight = null; if (out === 'snap') { F.shake = 1; sfx.snap(); } else sfx.lost(); if (q.s.boss) bossGone(out); else { on.lost?.(out, q); if(q.mark==='keeper') on.huntHint?.('แหวนยังอยู่ โยนซ้ำที่ 15 ม. ได้เลย'); } }
+  else if (out) { q.mode = 'flee'; q.dir = 1; q.life = 2; S.st.lost++; F.phase = 'back'; F.ff = null; F.fight = null; if (out === 'snap') { F.shake = 1; sfx.snap(); } else sfx.lost(); if (q.s.boss) bossGone(out); else { on.lost?.(out, q); if(q.s.legend) on.huntHint?.('ร่องรอยยังอยู่ โยนซ้ำได้เลย'); if(q.mark==='keeper') on.huntHint?.('แหวนยังอยู่ โยนซ้ำที่ 15 ม. ได้เลย'); } }
 }

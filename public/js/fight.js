@@ -12,6 +12,7 @@ export function stepFight(f, dt, reel, env = {}) {
     // Each seal gates the reel, even with a maxed rod. Missing a beat ends this cast only.
     const gate=[.82,.54,.26][f.sealIndex];
     if(f.cmd || f.d<=f.d0*gate || f.age>4+f.sealIndex*6) {
+      if(f.spec.legend) return legendBeat(f,dt,reel);
       if(!f.cmd) {
         const k=seals[f.sealIndex];
         f.cmd={k,w:1.1,w0:1.1,t:CMD[k].t,bad:0,n:0,need:CMD[k].n||0};
@@ -60,4 +61,76 @@ function command(f, dt, reel) {
   c.t -= dt; if (c.k === 'stop' && reel) { c.bad += dt; f.hp -= dt * .9 / Math.sqrt(f.gear.tough); } if (c.k === 'hold') { if (!reel) { c.bad += dt; f.hp -= dt * .7 / Math.sqrt(f.gear.tough); f.d = Math.min(f.d0 + 120, f.d + 90 * dt); } else f.d -= 8 * dt; } if (c.k === 'mash') c.n = f.taps;
   const win = c.k === 'mash' && c.n >= c.need; if (c.t <= 0 || win) { const ok = c.k === 'mash' ? win : c.bad < .55; if (ok) f.sta = Math.max(.02, f.sta - .13); else if (c.k === 'mash') f.hp -= .5 / Math.sqrt(f.gear.tough) + .2; f.ev.push(ok ? 'cmdok' : 'cmdfail'); f.cmd = null; f.ct = (f.ph === 2 ? 4.6 : 7.5) + f.rnd() * 2; f.mode = 'rest'; f.t = ok ? 1.5 : .5; }
   return true;
+}
+
+// Legend beats use only ticket-seeded randomness and replayed controls.
+function legendBeat(f,dt,reel) {
+  const id=f.spec.id, stage=f.sealIndex;
+  if(!f.cmd) {
+    const w=id==='moonveil'?1.95:1.2, period=id==='wreckking'?2.2:1.35;
+    f.cmd={w,w0:w,t:period,period,k:'stop',bad:0,step:0,gap:55,ice:0,
+      double:f.rnd()<.5,real:Math.floor(f.rnd()*3),label:f.spec.move_};
+    f.ev.push('warn');
+  }
+  const c=f.cmd, prev=c.w;
+  c.w-=dt;
+  const warm=c.w>0;
+  if(!warm && prev>0) f.ev.push('cmd');
+  let fail=false, count=1;
+  switch(id) {
+    case 'moonveil': {
+      c.k=c.double?'hold':'stop';
+      c.label=warm?'ฟังแรงสาย…':'◯';
+      const pulse=c.pulse;
+      c.pulse=warm && (Math.abs(c.w-1.52)<.14 || c.double && Math.abs(c.w-.87)<.14);
+      if(c.pulse && !pulse) f.ev.push('tug');
+      f.T=c.pulse?80:34;
+      if(!warm && reel!==c.double) c.bad+=dt;
+      break;
+    }
+    case 'volteel':
+      f.T=Math.min(100,Math.max(18,f.T+dt*(reel?48:-82)));
+      c.label=warm?'ผ่อนสายก่อนฟ้าผ่า':'กระแสไฟ! อย่าดึง';
+      fail=!warm && f.T>36;
+      break;
+    case 'wreckking':
+      c.k='hold';
+      if(!warm) {
+        c.gap=Math.min(100,c.gap+dt*((reel?65:0)-42-stage*4));
+        f.T=100-c.gap;
+        fail=c.gap<=0;
+      }
+      c.label=warm?'เตรียมดึงหนีซากเรือ':'ระยะพ้นสมอ '+Math.ceil(c.gap)+'% · ดึง!';
+      break;
+    case 'tidebloom': {
+      count=3;
+      const real=c.step===c.real;
+      c.k=real?'hold':'stop';
+      c.label=warm?'มองหาฝูงปลาสีทอง':real?'ฝูงปลากลับมา!':'เงากลีบดอกไม้';
+      if(!warm && reel!==real) c.bad+=dt;
+      break;
+    }
+    case 'frosttitan': {
+      count=2+stage;
+      const pull=c.step%2===0;
+      c.k=pull?'hold':'stop';
+      if(!warm) c.ice=Math.max(0,c.ice+dt*(pull===reel?-.7:1.5));
+      fail=c.ice>=1;
+      c.label=warm?'เตรียมดึงแล้วพัก':(pull?'ดึง! ':'พัก! ')+'รอกแข็ง '+Math.round(c.ice*100)+'%';
+      break;
+    }
+  }
+  if(!warm) c.t-=dt;
+  if(fail || c.bad>.57) {
+    f.ev.push('cmdfail');
+    return id==='frosttitan'||id==='volteel'?'snap':'escape';
+  }
+  if(c.t<=0) {
+    if(++c.step<count) { c.t=c.period; c.bad=0; f.ev.push('cmd'); }
+    else {
+      f.ev.push('cmdok'); f.cmd=null; f.sealIndex++; f.T=40;
+      f.sta=Math.max(.02,f.sta-.12); f.mode='rest'; f.t=1.4;
+    }
+  }
+  return null;
 }

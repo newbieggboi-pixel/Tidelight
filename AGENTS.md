@@ -1,6 +1,8 @@
 # AGENTS.md: กฎสำหรับ AI ที่พัฒนา Tidelight ต่อ
 
-## ข้อกำกับ branch dev รุ่น 008
+## ข้อกำกับ branch dev รุ่น 010
+
+- อ่าน [กติกาและการทดสอบ Mythic](docs/MYTHIC_HUNT.md) ก่อนแก้ระบบตามรอย ใช้ SQL 010 ต่อจาก 009 แยกตำนานออกจาก FISH และรักษา hunt กับ legends ข้าม revision
 
 - อ่าน [รายงานส่งมอบ](docs/DELIVERY.md) และ [คู่มือกู้คืน](docs/ECONOMY.md) ก่อนทำงาน ใช้ฐานทดสอบแยกและข้อมูลสังเคราะห์เท่านั้น
 - รัน `sh dev/delivery.sh` บนคลัสเตอร์ชั่วคราว ตรวจว่าไม่มี SKIP และสแกน `python3 dev/audit_git.py` หลัง commit ก่อนส่งเฉพาะ branch ที่อนุญาต ไม่พิมพ์ค่าที่ตรวจพบ

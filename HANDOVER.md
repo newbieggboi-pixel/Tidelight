@@ -1,6 +1,6 @@
 # HANDOVER: Tidelight
 
-> รุ่น dev ล่าสุดเพิ่ม [Mythic Hunt ครั้งแรก](docs/MYTHIC_HUNT.md) ต้องใช้ SQL 009 ต่อจาก 008 และ economy เวอร์ชันคู่กัน ดูรายละเอียดก่อนใช้คู่มือรุ่นก่อน
+> รุ่น dev ต่อจาก 728b011 เพิ่ม [Mythic Hunt อีก 5 ด่าน](docs/MYTHIC_HUNT.md) ใช้ SQL 010 ต่อจาก 009 พร้อมเว็บและ economy รุ่นเดียวกัน ยังไม่มีการลงฐานจริง
 
 ## สถานะ dev ต่อจาก 755ee4e
 

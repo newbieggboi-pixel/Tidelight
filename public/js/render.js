@@ -1,4 +1,5 @@
 // วาดฉากด้วย Canvas ความละเอียดพิกเซลจริง แล้วขยายแบบไม่เบลอ
+import { byZone,aim } from '../data/legends.js';
 import { img, meta } from './assets.js'; import { S, T as TRIP, g, has, dark as night, dusk, eclipse, season, weatherId, hasEvent } from './state.js'; import { F, BX, tip, hand, rodFrame, mouth, tierOf, maxM } from './fishing.js'; import { HI } from './fight.js'; import { ZONES } from '../data/zones.js'; import { ROD } from '../data/rods.js'; import { SLOTS } from '../data/deco.js'; import { R as NET, live } from './net.js'; import { loadPeer } from './assets.js'; import { figure, FW, FH } from './avatar.js'; import { merchant } from '../data/merchant.js'; import { crowd } from './pier.js';
 export const HV = { w: 960, h: 480, cx: 480 };        // ภาพท่าเรือมุมสูง
 export const V = { W: 640, H: 300, s: 3, cx: 0, cy: 0, css: 1 }; let cv, c; const mk = () => { const a = document.createElement('canvas'); return [a, a.getContext('2d')]; }; const [dk, d] = mk(), [tm, tc] = mk();
@@ -58,9 +59,14 @@ export function harborScene(t, dt) {
 const [cc, cx_] = mk(); function cell(i, s, a, b) { cc.width = cc.height = s; cx_.drawImage(i, a * s, b * s, s, s, 0, 0, s, s); return cc; }
 const plantY = {}; const gy = (z, x) => { const k = z.id + x; if (!(k in plantY)) { const a = meta[z.id + '_ground']; plantY[k] = Math.max(a[x - 4], a[x], a[x + 4]) + 3; } return plantY[k]; };
 export function fishFrame(f) { const m = meta.fish[f.s.id]; if (f.mode === 'fight') return [2, I(f.t * 11) % m.fight]; if (f.mode === 'bite' || f.mode === 'nib' || f.mode === 'fake') return [1, f.mode === 'nib' ? 1 : 1 + I(f.t * 8) % 2]; return [0, I(f.t * (f.s.move === 'fast' ? 12 : 7.5)) % m.swim]; }
+function echo() {
+  if(!F.tracking || F.boss || !['idle','charge'].includes(F.phase)) return;
+  const z=F.z, l=byZone(z.id), power=aim(l.id,F.t);
+  if(power!=null) return {x:BX+z.bw+24+power*Math.min(560,z.w-z.bw-190),y:l.depth*z.ppm,id:l.id};
+}
 function drawFish(f, sx, sy) {
   const m = meta.fish[f.s.id], [r, q] = fishFrame(f), w = m.w * f.sc, h = m.h * f.sc, bx = m.box, ox = (bx[0] + bx[2] / 2) * f.sc, oy = (bx[1] + bx[3] / 2) * f.sc; c.save(); c.translate(I(sx), I(sy)); if (f.dir < 0) c.scale(-1, 1);
-  if (f.mode === 'fight') { const F_ = F.fight; if (F_.mode === 'tell' && I(F.t * 16) % 2) c.filter = 'brightness(1.7)'; if (F_.cmd && I(F.t * 12) % 2) c.filter = { stop: 'brightness(1.3) sepia(.9) hue-rotate(-50deg) saturate(4)', hold: 'brightness(1.4) sepia(.6) hue-rotate(150deg) saturate(3)', mash: 'brightness(1.5) saturate(.4)' }[F_.cmd.k]; if (F_.mode === 'frozen') c.filter = 'saturate(.3) brightness(1.4) hue-rotate(20deg)'; c.rotate((F_.mode === 'burst' ? .22 : .1) * Math.sin(F.t * 9)); }
+  if (f.mode === 'fight') { const F_ = F.fight; if (F_.mode === 'tell' && I(F.t * 16) % 2) c.filter = 'brightness(1.7)'; if (F_.cmd && !f.s.legend && I(F.t * 12) % 2) c.filter = { stop: 'brightness(1.3) sepia(.9) hue-rotate(-50deg) saturate(4)', hold: 'brightness(1.4) sepia(.6) hue-rotate(150deg) saturate(3)', mash: 'brightness(1.5) saturate(.4)' }[F_.cmd.k]; if (F_.mode === 'frozen') c.filter = 'saturate(.3) brightness(1.4) hue-rotate(20deg)'; c.rotate((F_.mode === 'burst' ? .22 : .1) * Math.sin(F.t * 9)); }
   c.globalAlpha = Math.max(0, Math.min(1, f.al)) * (f.s.alpha && f.mode !== 'fight' ? f.s.alpha : 1); c.drawImage(img['f_' + f.s.id], q * m.w, r * m.h, m.w, m.h, I(-ox), I(-oy), I(w), I(h));
   if(f.mark==='carrier') c.drawImage(img['hunt-ring'],-13,-f.h*.5-10,20,20);
   c.restore();
@@ -85,7 +91,13 @@ export function fishScene(t, dt) {
   }
   const tp = tip(), T = F.fight ? F.fight.T : 30;                                    // สายเบ็ด (เส้นเดียวที่ต้องวาดสด เพราะโค้งตามแรงตึง)
   if (F.phase !== 'card') { const x0 = tp.x - X, y0 = tp.y - Y, x1 = h.x - X, y1 = h.y - Y, sag = F.phase === 'fight' ? Math.max(0, 46 - T) * .8 : F.phase === 'wait' ? 10 : 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag; const hot = F.fight ? Math.max(0, 1 - F.fight.hp) : 0; c.fillStyle = F.fight ? `rgb(255,${I(255 - 190 * hot)},${I(245 - 200 * hot)})` : '#f4fff6'; c.globalAlpha = .9; const N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.3 | 0; for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), q = u * u; c.fillRect(I(a * x0 + b * mx + q * x1), I(a * y0 + b * my + q * y1), 1, 1); } c.globalAlpha = 1; }
-  if (F.ff && F.fight) drawFish(F.ff, F.ff.x - X, F.ff.y - Y);
+  if (F.ff && F.fight) {
+    const x=F.ff.x-X,y=F.ff.y-Y, cmd=F.fight.cmd;
+    if(cmd && F.ff.s.id==='tidebloom') {
+      for(const side of [-1,1]) drawFish({...F.ff,al:.48},x+side*70,y+side*38*Math.sin(t*4));
+    }
+    drawFish(F.ff,x,y);
+  }
   if (F.phase !== 'card' && F.phase !== 'fight') { const jy = F.bob > 0 ? Math.sin(t * 40) * F.bob * 1.6 : 0; c.drawImage(img.hook, I(h.x - X - 6), I(h.y - Y + jy)); if(F.ring && !F.boss) c.drawImage(img['hunt-ring'],I(h.x-X-10),I(h.y-Y+11+jy),20,20); else { let bi_ = meta.icons.indexOf(S.bait), bs = img.icons; if (bi_ < 0) { bi_ = meta.icons2.indexOf(S.bait); bs = img.icons2; } c.drawImage(bs, bi_ * 28, 0, 28, 28, I(h.x - X - 9), I(h.y - Y + 13 + jy), 17, 17); } }
   if (S.lamp && F.phase !== 'card' && h.y > -30) c.drawImage(img.lamp, I(h.x - X - 10), I(h.y - Y - 30));
   if (wl > -20 && wl < H + 20) { const fr = I(t * 7) % 8; for (const p of z.pads) if (vis(p - X, wl, 100)) c.drawImage(img.lotuspad, I(p - X - 48), I(wl - 15 + Math.sin(t * 1.1 + p) * 1.2)); for (let x = -((X + 5000) % 128); x < W; x += 128) c.drawImage(img.surface, 0, fr * 14, 128, 14, x, wl - 5, 128, 14); }
@@ -96,6 +108,30 @@ export function fishScene(t, dt) {
   c.globalCompositeOperation = 'lighter'; if (img[z.id + '_glow']) { c.globalAlpha = .8 + .2 * Math.sin(t * 1.3); c.drawImage(img[z.id + '_glow'], X, top, W, Math.min(H, wi.height - top), 0, Math.max(0, wl), W, Math.min(H, wi.height - top)); c.globalAlpha = 1; } if (hasEvent('biolum', z.id)) for (let i = 0; i < 34; i++) { const bx_ = ((i * 197.3 + Math.sin(t * .3 + i) * 30 - X) % (W + 40) + W + 40) % (W + 40) - 20, by_ = ((i * 131.7 - Y - t * 5) % (H + 40) + H + 40) % (H + 40) - 20; if (by_ > wl) { c.globalAlpha = .5 + .5 * Math.sin(t * 2.2 + i * 1.9); c.drawImage(img.motes, 64, 0, 16, 16, I(bx_), I(by_), 16, 16); } } c.globalAlpha = 1; const lum = n * .5 + .18 + (z.bed > 1100 ? .25 : 0); for (const f of gl) { c.globalAlpha = .3 * lum * f.al; const r = f.w * .6 + 20; c.drawImage(glowOf(f.s.glow), I(f.x - X - r), I(f.y - Y - r), r * 2, r * 2); } if (S.lamp && under) { c.globalAlpha = .16 + .2 * n; c.drawImage(glowOf('#ffd890'), I(h.x - X - 80), I(h.y - Y - 96), 160, 160); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   if (F.zap > 0 && F.ff) { c.globalAlpha = F.zap / .35; c.drawImage(img.bolt, I(F.ff.x - X - 35), I(F.ff.y - Y - 150)); c.globalAlpha = 1; } if (F.frz > 0 && F.ff) for (let i = 0; i < 8; i++) c.drawImage(img.motes, 16, 0, 16, 16, I(F.ff.x - X - 8 + Math.cos(i * .8 + t) * F.ff.w * .4), I(F.ff.y - Y - 8 + Math.sin(i * .8 + t) * F.ff.h * .5), 16, 16);
   for (const i of F.ink) if (i.t > 0) { const f = Math.min(5, i.t * 9 | 0), r = 60 * i.s; c.globalAlpha = Math.min(1, (3.6 - i.t) / 1.4); c.drawImage(img.ink, f * 120, 0, 120, 120, I(i.x * W - r), I(i.y * H - r), I(r * 2), I(r * 2)); } c.globalAlpha = 1;
+  const mark=echo(), beat=F.fight?.cmd;
+  if(mark?.id==='volteel') {
+    c.globalAlpha=.6+.35*Math.sin(t*9);
+    c.drawImage(img.bolt,I(Math.min(W-40,mark.x-X)-35),wl-144,70,150);
+    c.globalAlpha=1;
+  }
+  if(F.ff?.s.id==='tidebloom' && (!beat || beat.w<=0 && beat.step===beat.real)) {
+    for(let i=0;i<5;i++){
+      const x=I(F.ff.x-X+Math.cos(t*3+i*1.25)*67),y=I(F.ff.y-Y+Math.sin(t*3+i*1.25)*39);
+      c.fillStyle='#ffbf44'; c.fillRect(x-5,y-2,9,5); c.fillRect(x+4,y-3,3,7);
+      c.fillStyle='#ffffae'; c.fillRect(x-4,y-2,6,2);
+    }
+  }
+  if(beat && F.ff.s.id==='moonveil') {
+    c.fillStyle='rgba(2,4,20,.96)'; c.fillRect(0,0,W,H);
+    const x=I(h.x-X),y=I(h.y-Y);
+    c.strokeStyle=beat.pulse?'#fffbe3':'#a9b3e6'; c.lineWidth=beat.pulse?3:1;
+    c.beginPath(); c.moveTo(tp.x-X,tp.y-Y);
+    c.quadraticCurveTo(x-45,y+(beat.pulse?-65:38),x,y); c.stroke(); c.lineWidth=1;
+    c.drawImage(img.hook,x-6,y);
+  }
+  if(beat && F.ff.s.id==='volteel' && beat.w<=0) c.drawImage(img.bolt,I(h.x-X-35),I(h.y-Y-140));
+  if(beat && F.ff.s.id==='frosttitan') for(let i=0;i<6+beat.ice*16;i++)
+    c.drawImage(img.motes,16,0,16,16,I(h.x-X-8+44*Math.cos(i*2+t)),I(h.y-Y-8+32*Math.sin(i*2+t)),16,16);
   if (F.fight?.boss && F.fight.ph === 2 && F.fight.spec.fx === 'heat') { c.globalAlpha = .13 + .07 * Math.sin(t * 5); c.fillStyle = '#ff4a10'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   const q = F.suitor; if (q && q.mode === 'fake') { c.filter = 'grayscale(1) brightness(.75)'; c.drawImage(img.bang, I(h.x - X - 13), I(h.y - Y - 46)); c.filter = 'none'; } if (q && q.mode === 'bite') c.drawImage(img.bang, I(h.x - X - 13), I(h.y - Y - 50 + Math.sin(t * 24) * 3)); else if (q && q.mode === 'nib') c.drawImage(img.spark, 14, 0, 14, 14, I(h.x - X - 7), I(h.y - Y - 18), 14, 14);
   if (F.fight && (F.fight.mode === 'tell' || F.fight.mode === 'burst')) c.drawImage(img.bang, I(h.x - X - 13 + F.ff.dir * 14), I(Math.max(44, h.y - Y - 46 + Math.sin(t * 24) * 3)));
@@ -108,5 +144,11 @@ export function sonar(cv2, t, onRare) {
   const sw = (t * 46) % (w + 14); x.fillStyle = 'rgba(80,255,190,.22)'; x.fillRect(I(sw), 0, 2, h); const R = { rare: '#5cc4ff', epic: '#d490ff', legendary: '#ffc93c', mythic: '#ff6f8b', boss: '#ff5a4a' };
   for (const f of F.fish) { if (f.al < .4) continue; const X = fx(f.x), Y = fy(f.y), big = lv >= 2 ? (f.w > 150 ? 6 : f.w > 90 ? 4 : f.w > 45 ? 3 : 2) : 2, r = R[f.s.rarity]; x.fillStyle = lv >= 4 && r ? r : f.s.rarity === 'uncommon' && lv >= 4 ? '#8ce36b' : '#a8ffd2'; x.fillRect(X - (big >> 1), Y - (big > 3 ? 1 : 0), big, big > 3 ? 3 : 2); if (lv >= 3 && r) { const k = (t * 1.3) % 1, q = 3 + k * 6; x.strokeStyle = lv >= 4 ? r : '#ffe58a'; x.globalAlpha = 1 - k; x.strokeRect(I(X - q) + .5, I(Y - q) + .5, I(q * 2), I(q * 2)); x.globalAlpha = 1; if (!f.png) { f.png = 1; onRare(f); } } }
   x.fillStyle = '#ffd04a'; for (const s of TRIP.spots) if (!s.done && (s.seen || has('compass')) && (t * 2 | 0) % 2) x.fillRect(fx(s.x) - 1, fy(s.y) - 1, 3, 3);
+  const mark=echo();
+  if(mark) {
+    const mx=fx(mark.x),my=fy(mark.y),r=4+I(t*6)%6;
+    x.strokeStyle=x.fillStyle='#fff593'; x.strokeRect(mx-r+.5,my-r+.5,r*2,r*2);
+    x.fillRect(mx-3,my-1,7,3); x.fillRect(mx-1,my-3,3,7);
+  }
   x.fillStyle = '#ff7a5c'; const hy = fy(Math.max(0, F.hook.y)), hx = fx(F.hook.x); if (F.phase === 'wait' || F.phase === 'fight') { x.fillRect(hx, 0, 1, hy); x.fillRect(hx - 1, hy, 3, 2); } x.fillStyle = 'rgba(255,240,160,.5)'; x.fillRect(0, fy(S.depth * z.ppm), w, 1);
 }

@@ -14,6 +14,7 @@ PY
 node dev/check.mjs
 node dev/edge_test.mjs
 node dev/rewards.mjs
+node dev/legends.mjs
 python3 dev/audit_git.py
 TL_PG=$(mktemp -d /tmp/tidelight-qa.XXXXXXXX)
 export TL_PG TL_QA_TCP_ONLY=1
@@ -43,3 +44,4 @@ python3 -u dev/isolated.py mobile.py
 python3 -u dev/isolated.py security.py
 python3 -u dev/isolated.py smoke.py
 python3 -u dev/isolated.py hunt.py
+python3 -u dev/isolated.py legends.py

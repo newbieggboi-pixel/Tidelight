@@ -133,3 +133,8 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .huntDisplay .card{margin:.5rem 0}
 .huntDisplay .btn{width:100%}
 .huntDisplay #tk{border:.18rem solid var(--line)}
+.tabs.mythical{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:.55rem}
+.tabs.mythical button{padding:.2rem;font-size:.92rem}
+#pw.marked::after{content:"";position:absolute;top:0;bottom:0;left:var(--mark);width:23%;border:2px solid white;box-sizing:border-box}
+#cmd.legend{top:13%;padding:.3rem 1rem .5rem;white-space:nowrap}
+#cmd.legend b{font-size:1.55rem}

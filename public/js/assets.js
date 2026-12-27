@@ -1,4 +1,5 @@
 // โหลดภาพจาก assets/ : ภาพกลางโหลดครั้งเดียว ส่วนฉากและปลาโหลดทีละโซน (ประหยัดหน่วยความจำมือถือ)
+import { legends } from '../data/legends.js';
 import { FISH } from '../data/fish.js'; import { ZONE } from '../data/zones.js';
 import { readPix } from './pix.js';
 export const px = {}, img = {}, meta = {}, icon = {}; const thumbs = {}, shades = {};
@@ -11,7 +12,10 @@ export async function loadAll(step) {
   await run([...one.map(k => () => k === 'av2' ? loadPix(k) : loadImg(k, `assets/${k}.png`)), ...['rods', 'icons', 'icons2', 'thumbs', 'deco'].map(k => () => loadJson(k, `assets/${k}.json`)), () => loadJson('fish', 'assets/fish/fish.json')], step);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 28; for (const s of ['icons', 'icons2']) meta[s].forEach((n, i) => { x.clearRect(0, 0, 28, 28); x.drawImage(img[s], -28 * i, 0); icon[n] = c.toDataURL(); });
   meta.fish.ringkeeper={w:160,h:96,swim:8,bite:4,fight:6,box:[4,2,144,91]};
-  await loadImg('f_ringkeeper','assets/fish/ringkeeper.png');
+  await Promise.all(['ringkeeper',...legends.map(l=>l.id)].map(id=>{
+    meta.fish[id]={...meta.fish.ringkeeper};
+    return loadImg('f_'+id,'assets/fish/'+id+'.png');
+  }));
   for (const [s, d] of Object.entries(meta.deco)) { const im = img[s === 'ui' ? 'icons3' : s], k = document.createElement('canvas'), y = k.getContext('2d'); k.width = d.w; k.height = d.h; d.ids.forEach((n, i) => { y.clearRect(0, 0, d.w, d.h); y.drawImage(im, -d.w * i, 0); (s === 'ui' ? icon : deco)[(s === 'ui' ? '' : s + ':') + n] = k.toDataURL(); }); }
 }
 export const deco = {};                                  // 'hats:santa' -> ภาพของแต่งสำหรับหน้าต่าง
