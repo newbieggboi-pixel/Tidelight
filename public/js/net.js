@@ -1,6 +1,6 @@
 // เล่นกับเพื่อน: ห้องออนไลน์จริงผ่าน Supabase Realtime (WebSocket) + เทรดที่เซิร์ฟเวอร์ยืนยันทั้งสองฝั่ง
 // ข้อมูลจากเพื่อนทุกช่องถูกตรวจก่อนใช้ และแสดงชื่อ/แชตด้วย textContent เท่านั้น
-import { AV0, cleanAv, fromOld } from '../data/style.js'; import { S, N, T, power, level, offer, tank } from './state.js'; import { F } from './fishing.js'; import { cloud, rpc, save, flush } from './save.js'; import { CLOUD } from '../data/config.js'; import { ZONE, ZONES } from '../data/zones.js'; import { FISH_BY_ID, FISH } from '../data/fish.js'; import { BOSS } from '../data/bosses.js'; import { DECO_BY } from '../data/deco.js'; import { RODS } from '../data/rods.js'; import { cleanLook } from '../data/look.js'; import { me as walker } from './pier.js';
+import { AV0, cleanAv, fromOld } from '../data/style.js'; import { S, N, T, power, level, offer, tank } from './state.js'; import { F } from './fishing.js'; import { cloud, rpc, save, flush, beginTrade, finishTrade, clash, trading } from './save.js'; import { CLOUD } from '../data/config.js'; import { ZONE, ZONES } from '../data/zones.js'; import { FISH_BY_ID, FISH } from '../data/fish.js'; import { BOSS } from '../data/bosses.js'; import { DECO_BY } from '../data/deco.js'; import { RODS } from '../data/rods.js'; import { cleanLook } from '../data/look.js'; import { me as walker } from './pier.js';
 export const R = { code: '', topic: '', pid: '', host: '', state: 'off', peers: new Map(), goal: { n: 0, k: 0 }, log: [] };   // state: off | join | on | lost
 let ws = null, ref = 0, hb = 0, room = 0, sendT = 0, lastKey = '', retry = 0, joinRef = '', back = 0; let on = {}; export const listen = o => { on = o; };
 const num = (v, a, b, d = 0) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d, str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').slice(0, n);
@@ -41,7 +41,7 @@ function take(ev, o) {
   }
   if (ev === 'ch') { const t = str(o.t, 60); if (!t || (p.chT || 0) > performance.now() - 400) return; p.chT = performance.now(); p.say = t; p.sayT = 5; R.log.push([p.n, t]); R.log = R.log.slice(-30); on.chat?.(p, t); }
   if (ev === 'ct') { const f = FISH_BY_ID[o.f] || BOSS[o.f]; if (!f) return; if (isHost()) bump(); on.mate?.(p, f, num(o.s, .3, 3, 1)); }
-  if (ev === 'aid' && o.to === R.pid && F.fight && p.aidT < performance.now()) { p.aidT = performance.now() + 5000; F.fight.hp = Math.min(1, F.fight.hp + .22); F.fight.sta = Math.max(.02, F.fight.sta - .06); on.aided?.(p); }
+  if (ev === 'aid' && o.to === R.pid && F.fight && p.aidT < performance.now()) { p.aidT = performance.now() + 5000; F.fight.aided=true; F.fight.hp = Math.min(1, F.fight.hp + .22); F.fight.sta = Math.max(.02, F.fight.sta - .06); on.aided?.(p); }
   if (ev === 'aqr' && o.to === R.pid && (p.aqT || 0) < performance.now()) { p.aqT = performance.now() + 2000; send('aqs', { to: p.i, a: Object.entries(S.aq).map(([k, v]) => [k, +v.toFixed(2)]), b: Object.keys(S.boss) }); on.visited?.(p); }
   if (ev === 'aqs' && o.to === R.pid && Array.isArray(o.a)) { const a = {}; for (const e of o.a.slice(0, 200)) if (FISH_BY_ID[e?.[0]]) a[e[0]] = num(e[1], .3, 3, 1); on.tank?.(p, a, (Array.isArray(o.b) ? o.b : []).filter(b => BOSS[b])); }
   if (ev === 'tr' && o.to === R.pid) tradeMsg(p, o);
@@ -54,7 +54,7 @@ export const aid = p => send('aid', { to: p.i }); export const visit = p => send
 // ---------- เทรด: ตกลงกันในห้อง แล้วให้เซิร์ฟเวอร์จับคู่ข้อเสนอ ปลาถูกพักไว้ (S.esc) จนรู้ผลจริง จึงไม่หายและไม่ซ้ำ
 export let X = null;                                              // { p, id, st: ask|asked|open|send|end, mine:[], theirs:[], okMe, okYou, v, vy }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-export const canTrade = () => !S.esc && !X;
+export const canTrade = () => !S.esc && !X && !clash && !trading && !pendingTrade();
 export function askTrade(p) { if (!canTrade()) return false; X = { p, id: crypto.randomUUID(), st: 'ask', mine: [], theirs: [], okMe: false, okYou: false, t: 40 }; send('tr', { to: p.i, k: 'ask', id: X.id }); on.trade?.(); return true; }
 export function answerTrade(y) { if (X?.st !== 'asked') return; send('tr', { to: X.p.i, k: y ? 'yes' : 'no', id: X.id }); if (y) { X.st = 'open'; X.t = 240; } else X = null; on.trade?.(); }
 export function setMine(list) { if (X?.st !== 'open') return; X.mine = offer(list); X.okMe = X.okYou = false; send('tr', { to: X.p.i, k: 'put', id: X.id, l: X.mine }); on.trade?.(); }
@@ -67,15 +67,40 @@ function tradeMsg(p, o) {
   if (o.k === 'yes' && X.st === 'ask') { X.st = 'open'; X.t = 240; } if (o.k === 'no' || o.k === 'busy') { X = null; on.trade?.(o.k); return; }
   if (o.k === 'put' && X.st === 'open') { X.theirs = offer(o.l); X.okMe = X.okYou = false; } if (o.k === 'ok' && X.st === 'open') { X.okYou = !!o.y && same(offer(o.a), X.theirs) && same(offer(o.b), X.mine); both(); } on.trade?.();
 }
-function both() {
-  if (!X || !X.okMe || !X.okYou || X.st !== 'open') return; const box = [...S.box]; for (const f of X.mine) { const i = box.findIndex(b => b.id === f.id && Math.abs(b.s - f.s) < 1e-6); if (i < 0) { cancelTrade(); on.trade?.('gone'); return; } box.splice(i, 1); }
-  S.box = box; S.esc = { id: X.id, give: X.mine, get: X.theirs }; X.st = 'send'; save(); flush(true); on.trade?.(); settle();
+// The full box stays on the server until both players have confirmed identical offers.
+const tradeKey='tidelight.exchange'+(location.hash==='#p2'?'.p2':'');
+function pendingTrade() { try { return JSON.parse(localStorage.getItem(tradeKey)); } catch {return null;} }
+async function both() {
+  if (!X || !X.okMe || !X.okYou || X.st!=='open') return;
+  const x=X;
+  x.st='send'; on.trade?.();
+  if(!await beginTrade()) { X=null; on.trade?.('gone'); return; }
+  const data={p_id:x.id,p_peer:x.p.i,p_rev:cloud.rev,p_give:x.mine,p_get:x.theirs};
+  try { localStorage.setItem(tradeKey,JSON.stringify(data)); }
+  catch { await finishTrade(false); X=null; on.trade?.('gone'); return; }
+  await settle();
 }
-let busy = false; export async function settle() {                 // เรียกตอนเปิดเกมด้วย: ถ้ามีเทรดค้าง จะถามผลจริงจากเซิร์ฟเวอร์
-  if (!S.esc || busy || !cloud.code) return; busy = true; const e = S.esc, me = cloud.code; let st = 'pending', n = 0; const left = X?.st === 'send' ? 20 : 1;
-  while (st === 'pending' && n++ < left) { try { st = (await rpc('tl_trade', { p_code: me, p_id: e.id, p_give: e.give, p_get: e.get })).status; } catch (x) { st = 'pending'; } if (st === 'pending') await new Promise(r => setTimeout(r, 1800)); }
-  if (st === 'pending' || st === 'bad') { try { st = (await rpc('tl_trade_end', { p_code: me, p_id: e.id })).status; } catch (x) { st = 'wait'; } }
-  busy = false; if (S.esc !== e && S.esc?.id !== e.id || cloud.code !== me) return; if (st === 'wait' || st === 'pending') { setTimeout(settle, 15000); if (X) X.st = 'late'; on.trade?.('late'); return; }
-  const got = st === 'done' ? e.get : e.give; S.box.push(...got); S.esc = null; if (st === 'done') for (const f of e.get) { const d = S.dex[f.id]; S.dex[f.id] = d ? { n: d.n, s: Math.max(d.s, f.s) } : { n: 1, s: f.s }; } X = null; save(); flush(true); on.trade?.(st === 'done' ? 'done' : 'cancelled', e);
+let busy=false;
+export async function settle() {
+  const e=pendingTrade(), me=cloud.code;
+  if(!e || busy || !me || clash) return;
+  busy=true;
+  try {
+    let status='pending';
+    for(let n=0;n<=20 && status==='pending';n++) {
+      if(me!==cloud.code || clash) return;
+      const result=await rpc('tl_exchange',{...e,p_code:me,p_cancel:n===20 || !X});
+      status=result.status;
+      if(status==='pending') await new Promise(r=>setTimeout(r,1200));
+    }
+    if(me!==cloud.code) return;
+    if(status==='pending') throw new Error('pending');
+    const done=status==='done';
+    await finishTrade(done);
+    localStorage.removeItem(tradeKey);
+    X=null; on.trade?.(done?'done':'cancelled',{id:e.p_id,give:e.p_give,get:e.p_get});
+  } catch {
+    if(X) X.st='late'; on.trade?.('late'); setTimeout(settle,5000);
+  } finally { busy=false; }
 }
 function tradeTick(dt) { if (!X) return; if (X.st !== 'send' && X.st !== 'late') { X.t -= dt; if (X.t <= 0 || !R.peers.has(X.p.i)) { cancelTrade(); on.trade?.('timeout'); } } }
