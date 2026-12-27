@@ -8,5 +8,5 @@ export const XQ = [
   { id: 'x5', text: 'พบปลาคริสต์มาส 9 ชนิด', k: 'dex', need: 9, deco: 'bell' }, { id: 'x6', text: 'ตกปลาในบึงคริสต์มาส 30 ตัว', k: 'c', need: 30, deco: 'xtree' },
   { id: 'x7', text: 'ตกปลา Epic ขึ้นไป 3 ตัว', k: 'e', need: 3, deco: 'snowpal' }, { id: 'x8', text: 'ล้มบอสราชาหิมะจอมซน', k: 'b', need: 1, rod: 'xstar' }
 ];
-export const XMAS_ZONE = { id: 'xmas', name: 'บึงคริสต์มาส', desc: 'หมู่บ้านหิมะใต้น้ำ ซานต้ารอแจกเควส', cost: 0, ship: 'เลื่อนหิมะ', w: 900, h: 820, ppm: 30, bed: 712, boat: 'boat6', bw: 210, boatY: -100, seatX: 124, seatY: 26, murk: .42, dark: '#06123a', snow: true, xmas: true, npc: 452, npcImg: ['santa', 96, 100, 90], npcName: 'ซานต้า', glow: true,
-  tiers: [{ to: 7, name: 'ใต้น้ำแข็ง' }, { to: 15, name: 'ยอดต้นไม้' }, { to: 23, name: 'หมู่บ้านหิมะ' }], plants: [], pads: [] };
+export const XMAS_ZONE = { id: 'xmas', name: 'บึงคริสต์มาส', desc: 'หมู่บ้านหิมะใต้น้ำ ซานต้ารอแจกเควส', cost: 0, ship: 'เลื่อนหิมะ', w: 900, h: 1300, ppm: 2.766, bed: 1192, fk: 0.597, boat: 'boat6', bw: 210, boatY: -100, seatX: 124, seatY: 26, murk: .42, dark: '#06123a', snow: true, xmas: true, npc: 452, npcImg: ['santa', 96, 100, 90], npcName: 'ซานต้า', glow: true,
+  tiers: [{ to: 129, name: 'ใต้น้ำแข็ง' }, { to: 276, name: 'ยอดต้นไม้' }, { to: 423, name: 'หมู่บ้านหิมะ' }], plants: [], pads: [] };
