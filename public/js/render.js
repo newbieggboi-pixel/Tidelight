@@ -1,10 +1,17 @@
+import {harbor} from './ports.js';
+import {CAST} from '../data/style.js';
+const dock={hour:-1,start:0};
 // วาดฉากด้วย Canvas ความละเอียดพิกเซลจริง แล้วขยายแบบไม่เบลอ
-import { img, meta } from './assets.js'; import { S, T as TRIP, g, has, dark as night, dusk, eclipse, season, weatherId, hasEvent } from './state.js'; import { F, BX, tip, hand, rodFrame, mouth, tierOf, maxM } from './fishing.js'; import { HI } from './fight.js'; import { ZONES } from '../data/zones.js'; import { ROD } from '../data/rods.js'; import { SLOTS } from '../data/deco.js'; import { R as NET, live } from './net.js'; import { loadPeer } from './assets.js'; import { figure, FW, FH } from './avatar.js'; import { merchant } from '../data/merchant.js'; import { crowd } from './pier.js';
+import {baitIcons} from '../data/fair.js';
+import {costume,dressed,styledWear} from './collection.js';
+import { byZone,aim } from '../data/legends.js';
+import { img, meta, itemTile } from './assets.js'; import { S, T as TRIP, g, has, dark as night, dusk, eclipse, season, weatherId, hasEvent } from './state.js'; import { F, BX, tip, hand, rodFrame, mouth, tierOf, maxM } from './fishing.js'; import { HI } from './fight.js'; import { ZONES } from '../data/zones.js'; import { ROD } from '../data/rods.js'; import { SLOTS } from '../data/deco.js'; import { R as NET, live } from './net.js'; import { loadPeer } from './assets.js'; import { figure, FW, FH } from './avatar.js'; import { merchant } from '../data/merchant.js'; import { crowd } from './pier.js';
 export const HV = { w: 960, h: 480, cx: 480 };        // ภาพท่าเรือมุมสูง
 export const V = { W: 640, H: 300, s: 3, cx: 0, cy: 0, css: 1 }; let cv, c; const mk = () => { const a = document.createElement('canvas'); return [a, a.getContext('2d')]; }; const [dk, d] = mk(), [tm, tc] = mk();
 export function init(canvas) { cv = canvas; c = cv.getContext('2d', { alpha: false }); }
+const atVillage=()=>harbor.id==='pond';
 export function resize(w, h, harbor) {
-  const dpr = Math.min(3, window.devicePixelRatio || 1), dw = w * dpr, dh = h * dpr, mw = harbor ? 660 : 500, mx = harbor ? HV.w - 4 : 756; let s = Math.min(dw / mw, dh / (harbor ? 300 : 272)); if (Math.floor(s) >= 2 && dw / Math.floor(s) <= mx) s = Math.floor(s); s = Math.max(s, dw / mx);
+  const dpr = Math.min(3, window.devicePixelRatio || 1), dw = w * dpr, dh = h * dpr, mw = harbor ? (atVillage()?660:946) : 500, mx = harbor ? HV.w - 4 : 756; let s = Math.min(dw / mw, dh / (harbor ? 300 : 272)); if (Math.floor(s) >= 2 && dw / Math.floor(s) <= mx) s = Math.floor(s); s = Math.max(s, dw / mx);
   V.s = s; V.W = Math.ceil(dw / s); V.H = Math.ceil(dh / s); V.css = s / dpr; cv.width = V.W; cv.height = V.H; cv.style.width = V.W * V.css + 'px'; cv.style.height = V.H * V.css + 'px'; tm.width = 1; dk.width = V.W; dk.height = V.H; c.imageSmoothingEnabled = false; d.imageSmoothingEnabled = false;
 }
 const I = Math.round;
@@ -45,23 +52,76 @@ function spots(t, X, Y, vis) { const m = meta.deco.spots, map = has('compass'); 
 export function harborScene(t, dt) {
   const { W, H } = V, HW = HV.w, HH = HV.h, n = night(), oy = H > HH ? I((H - HH) * .55) : H - HH, ox = I(Math.max(0, Math.min(HW - W, HV.cx - W / 2))); V.ox = ox; V.oy = oy; sky(0, Math.max(200, oy + 200), ox, dt); const w = dusk(), wy = oy + 330;
   const f = I(t * 3) % 6; for (let y = wy; y < H; y += 96) for (let x = -((ox + I(t * 5)) % 256); x < W; x += 256) c.drawImage(img.sea, 0, f * 96, 256, 96, x, y, 256, 96); if (n > .02) { c.fillStyle = `rgba(10,16,56,${n * .62})`; c.fillRect(0, wy, W, H); } if (w > .02) { c.fillStyle = `rgba(255,130,80,${w * .2})`; c.fillRect(0, wy, W, H); }
-  c.drawImage(tinted(seasonal(img.harbor, HW, HH), HW, HH, '#0c1440', n * .6, w), -ox, oy);
+  const town=harbor.id,reef=town==='reef',village=atVillage();
+  if(town==='sea'){
+    c.save();c.globalAlpha=.24;c.drawImage(img.sky_dusk,0,0,W,Math.max(200,oy+200));c.restore();
+  }
+  const art=village?seasonal(img.harbor, HW, HH):img['port_'+town];
+  c.drawImage(tinted(art, HW, HH, '#0c1440', n * .6, w), -ox, oy);
   // ทุกคนบนท่า เรียงตามความลึก: ใครอยู่ใกล้จอกว่าวาดทับ
-  const all = crowd().map((q, i) => ({ y: q.b.y, f: () => { const { b, p } = q, wk = b.path.length > 0, fr = wk ? I(b.run / 5.5) % 8 : I(t * 2.2 + i * .7) % 4, x = I(b.x) - ox, y = oy + I(b.y); shadow(x, y + 3, 36); const im = tinted(figure(p ? p.k : S.av, p ? p.w : S.wear, wk ? b.u < 0 ? 6 : b.u > 0 ? 7 : 5 : 4, fr), FW, FH, '#0c1440', n * .45, w); if (b.d < 0 && !(wk && b.u)) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(im, -48, y - 91); c.restore(); } else c.drawImage(im, x - 48, y - 91); } }));
-  all.push({ y: 330, f: () => c.drawImage(tinted(seasonal(img.harbor_front, HW, HH), HW, HH, '#0c1440', n * .6, w), -ox, oy) });      // ร้านแถวหน้าบังคนที่ถนนแถวหลัง
-  const b = I(Math.sin(t * 1.3) * 1.5), bz = S.zones.length - 1, bi = img['boat' + bz], zz = ZONES[bz], by = 468 - bi.height, bx = 618; all.push({ y: 399, f: () => { trim(S.wear, bx + zz.seatX - 72 - ox, oy + by + b + zz.seatY - 2, n * .5, w); c.drawImage(tinted(bi, bi.width, bi.height, '#0c1440', n * .5, w), bx - ox, oy + by + b); } });
-  if (S.st.caught >= 10 && merchant().on) all.push({ y: 352, f: () => { shadow(566 - ox, oy + 355, 78); cc.width = 100; cc.height = 112; cx_.drawImage(img.merchant, -(I(t * 1.8) % 4) * 100, 0); c.drawImage(tinted(cc, 100, 112, '#0c1440', n * .35, 0), 506 - ox, oy + 245); } });
+  const all = crowd().map((q, i) => ({ y: q.b.y, f: () => { const { b, p } = q, wk = b.path.length > 0, fr = wk ? I(b.run / 5.5) % 8 : I(t * 2.2 + i * .7) % 4, x = I(b.x) - ox, y = oy + I(b.y); shadow(x, y + 3, 36); const im = tinted(figure(p ? p.k : dressed(S.av), p ? p.w : styledWear(S.wear), wk ? b.u < 0 ? 6 : b.u > 0 ? 7 : 5 : 4, fr), FW, FH, '#0c1440', n * .45, w); if (b.d < 0 && !(wk && b.u)) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(im, -48, y - 91); c.restore(); } else c.drawImage(im, x - 48, y - 91); } }));
+  if(!village){
+    // Residents use the same pose cells and walk speed as the existing cast.
+    const residents=reef?[[1,230,390,380],[4,301,469,281]]:[[5,305,465,278],[3,520,645,278]];
+    residents.forEach(([index,a,b,y],i)=>{
+      const time=(t*30+i*161)%(2*(b-a)+120), len=b-a, left=time>len+60;
+      const pos=left?time-len-60:time, walking=pos<len;
+      const x=I(left?b-Math.min(len,pos):a+Math.min(len,pos))-ox;
+      all.push({y,f:()=>{
+        shadow(x,oy+y+2,34);
+        const actor=figure(CAST[index].l,{},walking?5:4,Math.floor(t*(walking?8:2))%(walking?8:4));
+        c.save();c.translate(x,oy+y);if(left&&walking)c.scale(-1,1);
+        c.drawImage(tinted(actor,FW,FH,'#0c1440',n*.45,w),-48,-91);c.restore();
+      }});
+    });
+  }
+  if(village) all.push({ y: 330, f: () => c.drawImage(tinted(seasonal(img.harbor_front, HW, HH), HW, HH, '#0c1440', n * .6, w), -ox, oy) });      // ร้านแถวหน้าบังคนที่ถนนแถวหลัง
+  const b = I(Math.sin(t * 1.3) * 1.5), bz = S.zones.length - 1, bi = img['boat' + bz], zz = ZONES[bz], by = 468 - bi.height, bx = reef ? 385-bi.width : 618; all.push({ y: 399, f: () => { trim(S.wear, bx + zz.seatX - 72 - ox, oy + by + b + zz.seatY - 2, n * .5, w); c.drawImage(tinted(bi, bi.width, bi.height, '#0c1440', n * .5, w), bx - ox, oy + by + b); } });
+  const visit=merchant();
+  if(S.st.caught>=10 && visit.on) {
+    if(dock.hour!==visit.k){dock.hour=visit.k;dock.start=t}
+    const elapsed=t-dock.start, leaving=visit.left<6500;
+    const u=leaving?visit.left/1000:elapsed;
+    const slide=Math.max(0,1-u/3),walk=Math.min(1,Math.max(0,(u-3)/2));
+    const boat=I((reef?430:510)-350*slide)-ox, x=I(boat+(reef?-41:56)*walk),y=I(oy+399-44*walk-13*Math.sin(walk*Math.PI));
+    const fr=u<3?0:u<5?1+I(9*t)%2:u<6.5?3:4+I(t*1.5)%2;
+    all.push({y:401,f:()=>{
+      c.drawImage(img.boat0,boat-70,oy+371+I(Math.sin(t*2)*2),130,66);
+      if(u>=6)c.drawImage(img.fair_icons,0,144,48,48,(reef?318:549)-ox,oy+320,42,42);
+      c.drawImage(img.fair_squid,fr%3*96,Math.floor(fr/3)*96,96,96,x-47,y-94,96,96);
+    }});
+  }
   all.sort((p, q) => p.y - q.y).forEach(q => q.f()); names.length = 0; for (const { b, p } of crowd()) names.push({ p, y0: b.y, x: b.x - ox, y: oy + b.y - 74 });
-  if (n > .02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = n; c.drawImage(img.harbor_lights, -ox, oy); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  if(!village&&n>.02){
+    c.save();c.globalCompositeOperation='lighter';
+    const lights=reef?[[206,213],[383,213],[593,213],[760,213],[420,311],[529,311],[845,311],[200,312]]:[[84,106],[208,218],[405,219],[596,219],[70,310],[229,311],[565,309],[600,345],[708,252]];
+    for(const [x,y] of lights){
+      c.globalAlpha=n*(x===84?.65+.32*Math.sin(t*2):.43+.04*Math.sin(t*3+x));
+      c.drawImage(glowOf('#ffc466'),x-42-ox,oy+y-42,84,84);
+    }
+    c.restore();
+  }
+  if (village && n > .02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = n; c.drawImage(img.harbor_lights, -ox, oy); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   air(t, dt, H, null);
 }
 const [cc, cx_] = mk(); function cell(i, s, a, b) { cc.width = cc.height = s; cx_.drawImage(i, a * s, b * s, s, s, 0, 0, s, s); return cc; }
 const plantY = {}; const gy = (z, x) => { const k = z.id + x; if (!(k in plantY)) { const a = meta[z.id + '_ground']; plantY[k] = Math.max(a[x - 4], a[x], a[x + 4]) + 3; } return plantY[k]; };
-export function fishFrame(f) { const m = meta.fish[f.s.id]; if (f.mode === 'fight') return [2, I(f.t * 11) % m.fight]; if (f.mode === 'bite' || f.mode === 'nib' || f.mode === 'fake') return [1, f.mode === 'nib' ? 1 : 1 + I(f.t * 8) % 2]; return [0, I(f.t * (f.s.move === 'fast' ? 12 : 7.5)) % m.swim]; }
+export function fishFrame(f) { const m = meta.fish[f.s.id]; if (f.mode === 'fight') return [2, I(f.t * (f.s.legend ? m.swimFps+3 : 11)) % m.fight]; if (f.mode === 'bite' || f.mode === 'nib' || f.mode === 'fake') return [1, f.mode === 'nib' ? 1 : 1 + I(f.t * 8) % 2]; return [0, I(f.t * (f.s.move === 'fast' ? 12 : m.swimFps || 7.5)) % m.swim]; }
+function echo() {
+  if(!F.tracking || F.boss || !['idle','charge'].includes(F.phase)) return;
+  const z=F.z, l=byZone(z.id), power=aim(l.id,F.t);
+  if(power!=null) return {x:BX+z.bw+24+power*Math.min(560,z.w-z.bw-190),y:l.depth*z.ppm,id:l.id};
+}
 function drawFish(f, sx, sy) {
   const m = meta.fish[f.s.id], [r, q] = fishFrame(f), w = m.w * f.sc, h = m.h * f.sc, bx = m.box, ox = (bx[0] + bx[2] / 2) * f.sc, oy = (bx[1] + bx[3] / 2) * f.sc; c.save(); c.translate(I(sx), I(sy)); if (f.dir < 0) c.scale(-1, 1);
-  if (f.mode === 'fight') { const F_ = F.fight; if (F_.mode === 'tell' && I(F.t * 16) % 2) c.filter = 'brightness(1.7)'; if (F_.cmd && I(F.t * 12) % 2) c.filter = { stop: 'brightness(1.3) sepia(.9) hue-rotate(-50deg) saturate(4)', hold: 'brightness(1.4) sepia(.6) hue-rotate(150deg) saturate(3)', mash: 'brightness(1.5) saturate(.4)' }[F_.cmd.k]; if (F_.mode === 'frozen') c.filter = 'saturate(.3) brightness(1.4) hue-rotate(20deg)'; c.rotate((F_.mode === 'burst' ? .22 : .1) * Math.sin(F.t * 9)); }
-  c.globalAlpha = Math.max(0, Math.min(1, f.al)) * (f.s.alpha && f.mode !== 'fight' ? f.s.alpha : 1); c.drawImage(img['f_' + f.s.id], q * m.w, r * m.h, m.w, m.h, I(-ox), I(-oy), I(w), I(h)); c.restore();
+  if (f.mode === 'fight') { const F_ = F.fight; if (F_.mode === 'tell' && I(F.t * 16) % 2) c.filter = 'brightness(1.7)'; if (F_.cmd && !f.s.legend && I(F.t * 12) % 2) c.filter = { stop: 'brightness(1.3) sepia(.9) hue-rotate(-50deg) saturate(4)', hold: 'brightness(1.4) sepia(.6) hue-rotate(150deg) saturate(3)', mash: 'brightness(1.5) saturate(.4)' }[F_.cmd.k]; if (F_.mode === 'frozen') c.filter = 'saturate(.3) brightness(1.4) hue-rotate(20deg)'; c.rotate((F_.mode === 'burst' ? .22 : .1) * Math.sin(F.t * 9)); }
+  c.globalAlpha = Math.max(0, Math.min(1, f.al)) * (f.s.alpha && f.mode !== 'fight' ? f.s.alpha : 1); if(f.mark==='contest' && F.contest) {
+    const slot=F.contest-1, span=Math.max(62,f.w);
+    c.scale(-1,1);
+    c.drawImage(img.fair_catch,slot%2*144,Math.floor(slot/2)*96,144,96,-span*.5,-span/3,span,span*2/3);
+  } else c.drawImage(img['f_' + f.s.id], q * m.w, r * m.h, m.w, m.h, I(-ox), I(-oy), I(w), I(h));
+  if(f.mark==='carrier') c.drawImage(img['hunt-ring'],-13,-f.h*.5-10,20,20);
+  c.restore();
 }
 export function fishScene(t, dt) {
   const z = F.z, WW = z.w, { W, H } = V, n = night(), w = dusk(), h = F.hook, under = F.phase !== 'idle' && F.phase !== 'charge' && F.phase !== 'card';
@@ -78,13 +138,22 @@ export function fishScene(t, dt) {
   const ha = hand(), by = z.boatY + ha.b - Y, bx = BX - X, bi = img[z.boat], na = n * .42; const pose = F.phase === 'fight' ? (F.press ? 1 : 0) : F.phase === 'charge' ? 2 : F.phase === 'card' ? 3 : F.phase === 'back' ? 1 : 0;
   mates(t, z, X, Y, ha.b, na, w, 0); mates(t, z, X, Y, ha.b, na, w, 1);
   if (by < H && by > -200) {
-    const man = () => { trim(S.wear, bx + z.seatX - 72, by + z.seatY - 2, na, w); c.drawImage(tinted(figure(S.av, S.wear, pose, I(t * (pose === 1 ? 10 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(bx + z.seatX - 48), I(by + z.seatY - 27)); }; const rf = rodFrame(), R_ = meta.rods, lv = g('rod').i;
-    man(); if (F.phase !== 'card') c.drawImage(img.rods, rf * R_.cell, lv * R_.cell, R_.cell, R_.cell, I(ha.x - X - R_.ox), I(ha.y - Y - R_.oy), R_.cell, R_.cell); c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), I(bx), I(by));
+    const man = () => { trim(S.wear, bx + z.seatX - 72, by + z.seatY - 2, na, w); c.drawImage(tinted(figure(dressed(S.av), styledWear(S.wear), pose, I(t * (pose === 1 ? 10 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(bx + z.seatX - 48), I(by + z.seatY - 27)); }; const rf = rodFrame(), R_ = meta.rods, lv = g('rod').i;
+    man(); c.save(); if(costume.worn[5]) c.filter='hue-rotate(125deg) brightness(1.25)';
+    if (F.phase !== 'card') c.drawImage(img.rods, rf * R_.cell, lv * R_.cell, R_.cell, R_.cell, I(ha.x - X - R_.ox), I(ha.y - Y - R_.oy), R_.cell, R_.cell); c.restore(); c.save();
+    if(costume.worn[4])c.filter='sepia(.8) saturate(2)';
+    c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), I(bx), I(by)); c.restore();
   }
   const tp = tip(), T = F.fight ? F.fight.T : 30;                                    // สายเบ็ด (เส้นเดียวที่ต้องวาดสด เพราะโค้งตามแรงตึง)
   if (F.phase !== 'card') { const x0 = tp.x - X, y0 = tp.y - Y, x1 = h.x - X, y1 = h.y - Y, sag = F.phase === 'fight' ? Math.max(0, 46 - T) * .8 : F.phase === 'wait' ? 10 : 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag; const hot = F.fight ? Math.max(0, 1 - F.fight.hp) : 0; c.fillStyle = F.fight ? `rgb(255,${I(255 - 190 * hot)},${I(245 - 200 * hot)})` : '#f4fff6'; c.globalAlpha = .9; const N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.3 | 0; for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), q = u * u; c.fillRect(I(a * x0 + b * mx + q * x1), I(a * y0 + b * my + q * y1), 1, 1); } c.globalAlpha = 1; }
-  if (F.ff && F.fight) drawFish(F.ff, F.ff.x - X, F.ff.y - Y);
-  if (F.phase !== 'card' && F.phase !== 'fight') { const jy = F.bob > 0 ? Math.sin(t * 40) * F.bob * 1.6 : 0; c.drawImage(img.hook, I(h.x - X - 6), I(h.y - Y + jy)); let bi_ = meta.icons.indexOf(S.bait), bs = img.icons; if (bi_ < 0) { bi_ = meta.icons2.indexOf(S.bait); bs = img.icons2; } c.drawImage(bs, bi_ * 28, 0, 28, 28, I(h.x - X - 9), I(h.y - Y + 13 + jy), 17, 17); }
+  if (F.ff && F.fight) {
+    const x=F.ff.x-X,y=F.ff.y-Y, cmd=F.fight.cmd;
+    if(cmd && F.ff.s.id==='tidebloom') {
+      for(const side of [-1,1]) drawFish({...F.ff,al:.48},x+side*70,y+side*38*Math.sin(t*4));
+    }
+    drawFish(F.ff,x,y);
+  }
+  if (F.phase !== 'card' && F.phase !== 'fight') { const jy = F.bob > 0 ? Math.sin(t * 40) * F.bob * 1.6 : 0; c.drawImage(img.hook, I(h.x - X - 6), I(h.y - Y + jy)); if(F.ring && !F.boss) c.drawImage(img['hunt-ring'],I(h.x-X-10),I(h.y-Y+11+jy),20,20); else { if(S.bait==='petal') c.drawImage(...itemTile(baitIcons.petal),I(h.x-X-9),I(h.y-Y+13+jy),17,17); else { let bi_ = meta.icons.indexOf(S.bait), bs = img.icons; if (bi_ < 0) { bi_ = meta.icons2.indexOf(S.bait); bs = img.icons2; } c.drawImage(bs, bi_ * 28, 0, 28, 28, I(h.x - X - 9), I(h.y - Y + 13 + jy), 17, 17); } } }
   if (S.lamp && F.phase !== 'card' && h.y > -30) c.drawImage(img.lamp, I(h.x - X - 10), I(h.y - Y - 30));
   if (wl > -20 && wl < H + 20) { const fr = I(t * 7) % 8; for (const p of z.pads) if (vis(p - X, wl, 100)) c.drawImage(img.lotuspad, I(p - X - 48), I(wl - 15 + Math.sin(t * 1.1 + p) * 1.2)); for (let x = -((X + 5000) % 128); x < W; x += 128) c.drawImage(img.surface, 0, fr * 14, 128, 14, x, wl - 5, 128, 14); }
   for (const e of F.fx) { const fr = Math.min(7, e.t / .72 * 8 | 0); if (e.t >= 0) c.drawImage(img.splash, fr * 72, 0, 72, 56, I(e.x - X - 36 * e.s), I(wl - 50 * e.s), 72 * e.s, 56 * e.s); }
@@ -94,6 +163,32 @@ export function fishScene(t, dt) {
   c.globalCompositeOperation = 'lighter'; if (img[z.id + '_glow']) { c.globalAlpha = .8 + .2 * Math.sin(t * 1.3); c.drawImage(img[z.id + '_glow'], X, top, W, Math.min(H, wi.height - top), 0, Math.max(0, wl), W, Math.min(H, wi.height - top)); c.globalAlpha = 1; } if (hasEvent('biolum', z.id)) for (let i = 0; i < 34; i++) { const bx_ = ((i * 197.3 + Math.sin(t * .3 + i) * 30 - X) % (W + 40) + W + 40) % (W + 40) - 20, by_ = ((i * 131.7 - Y - t * 5) % (H + 40) + H + 40) % (H + 40) - 20; if (by_ > wl) { c.globalAlpha = .5 + .5 * Math.sin(t * 2.2 + i * 1.9); c.drawImage(img.motes, 64, 0, 16, 16, I(bx_), I(by_), 16, 16); } } c.globalAlpha = 1; const lum = n * .5 + .18 + (z.bed * (z.fk || 1) > 1100 ? .25 : 0); for (const f of gl) { c.globalAlpha = .3 * lum * f.al; const r = f.w * .6 + 20; c.drawImage(glowOf(f.s.glow), I(f.x - X - r), I(f.y - Y - r), r * 2, r * 2); } if (S.lamp && under) { c.globalAlpha = .16 + .2 * n; c.drawImage(glowOf('#ffd890'), I(h.x - X - 80), I(h.y - Y - 96), 160, 160); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   if (F.zap > 0 && F.ff) { c.globalAlpha = F.zap / .35; c.drawImage(img.bolt, I(F.ff.x - X - 35), I(F.ff.y - Y - 150)); c.globalAlpha = 1; } if (F.frz > 0 && F.ff) for (let i = 0; i < 8; i++) c.drawImage(img.motes, 16, 0, 16, 16, I(F.ff.x - X - 8 + Math.cos(i * .8 + t) * F.ff.w * .4), I(F.ff.y - Y - 8 + Math.sin(i * .8 + t) * F.ff.h * .5), 16, 16);
   for (const i of F.ink) if (i.t > 0) { const f = Math.min(5, i.t * 9 | 0), r = 60 * i.s; c.globalAlpha = Math.min(1, (3.6 - i.t) / 1.4); c.drawImage(img.ink, f * 120, 0, 120, 120, I(i.x * W - r), I(i.y * H - r), I(r * 2), I(r * 2)); } c.globalAlpha = 1;
+  if(costume.worn[6]&&F.phase==='fight') for(let j=0;j<7;j++)
+    c.drawImage(img.motes,16,0,16,16,I(h.x-X+35*Math.cos(t+j)),I(h.y-Y+26*Math.sin(t+j)),12,12);
+  const mark=echo(), beat=F.fight?.cmd;
+  if(mark?.id==='volteel') {
+    c.globalAlpha=.6+.35*Math.sin(t*9);
+    c.drawImage(img.bolt,I(Math.min(W-40,mark.x-X)-35),wl-144,70,150);
+    c.globalAlpha=1;
+  }
+  if(F.ff?.s.id==='tidebloom' && (!beat || beat.w<=0 && beat.step===beat.real)) {
+    for(let i=0;i<5;i++){
+      const x=I(F.ff.x-X+Math.cos(t*3+i*1.25)*67),y=I(F.ff.y-Y+Math.sin(t*3+i*1.25)*39);
+      c.fillStyle='#ffbf44'; c.fillRect(x-5,y-2,9,5); c.fillRect(x+4,y-3,3,7);
+      c.fillStyle='#ffffae'; c.fillRect(x-4,y-2,6,2);
+    }
+  }
+  if(beat && F.ff.s.id==='moonveil') {
+    c.fillStyle='rgba(2,4,20,.96)'; c.fillRect(0,0,W,H);
+    const x=I(h.x-X),y=I(h.y-Y);
+    c.strokeStyle=beat.pulse?'#fffbe3':'#a9b3e6'; c.lineWidth=beat.pulse?3:1;
+    c.beginPath(); c.moveTo(tp.x-X,tp.y-Y);
+    c.quadraticCurveTo(x-45,y+(beat.pulse?-65:38),x,y); c.stroke(); c.lineWidth=1;
+    c.drawImage(img.hook,x-6,y);
+  }
+  if(beat && F.ff.s.id==='volteel' && beat.w<=0) c.drawImage(img.bolt,I(h.x-X-35),I(h.y-Y-140));
+  if(beat && F.ff.s.id==='frosttitan') for(let i=0;i<6+beat.ice*16;i++)
+    c.drawImage(img.motes,16,0,16,16,I(h.x-X-8+44*Math.cos(i*2+t)),I(h.y-Y-8+32*Math.sin(i*2+t)),16,16);
   if (F.fight?.boss && F.fight.ph === 2 && F.fight.spec.fx === 'heat') { c.globalAlpha = .13 + .07 * Math.sin(t * 5); c.fillStyle = '#ff4a10'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   const q = F.suitor; if (q && q.mode === 'fake') { c.filter = 'grayscale(1) brightness(.75)'; c.drawImage(img.bang, I(h.x - X - 13), I(h.y - Y - 46)); c.filter = 'none'; } if (q && q.mode === 'bite') c.drawImage(img.bang, I(h.x - X - 13), I(h.y - Y - 50 + Math.sin(t * 24) * 3)); else if (q && q.mode === 'nib') c.drawImage(img.spark, 14, 0, 14, 14, I(h.x - X - 7), I(h.y - Y - 18), 14, 14);
   if (F.fight && (F.fight.mode === 'tell' || F.fight.mode === 'burst')) c.drawImage(img.bang, I(h.x - X - 13 + F.ff.dir * 14), I(Math.max(44, h.y - Y - 46 + Math.sin(t * 24) * 3)));
@@ -106,5 +201,11 @@ export function sonar(cv2, t, onRare) {
   const sw = (t * 46) % (w + 14); x.fillStyle = 'rgba(80,255,190,.22)'; x.fillRect(I(sw), 0, 2, h); const R = { rare: '#5cc4ff', epic: '#d490ff', legendary: '#ffc93c', mythic: '#ff6f8b', boss: '#ff5a4a' };
   for (const f of F.fish) { if (f.al < .4) continue; const X = fx(f.x), Y = fy(f.y), big = lv >= 2 ? (f.w > 150 ? 6 : f.w > 90 ? 4 : f.w > 45 ? 3 : 2) : 2, r = R[f.s.rarity]; x.fillStyle = lv >= 4 && r ? r : f.s.rarity === 'uncommon' && lv >= 4 ? '#8ce36b' : '#a8ffd2'; x.fillRect(X - (big >> 1), Y - (big > 3 ? 1 : 0), big, big > 3 ? 3 : 2); if (lv >= 3 && r) { const k = (t * 1.3) % 1, q = 3 + k * 6; x.strokeStyle = lv >= 4 ? r : '#ffe58a'; x.globalAlpha = 1 - k; x.strokeRect(I(X - q) + .5, I(Y - q) + .5, I(q * 2), I(q * 2)); x.globalAlpha = 1; if (!f.png) { f.png = 1; onRare(f); } } }
   x.fillStyle = '#ffd04a'; for (const s of TRIP.spots) if (!s.done && (s.seen || has('compass')) && (t * 2 | 0) % 2) x.fillRect(fx(s.x) - 1, fy(s.y) - 1, 3, 3);
+  const mark=echo();
+  if(mark) {
+    const mx=fx(mark.x),my=fy(mark.y),r=4+I(t*6)%6;
+    x.strokeStyle=x.fillStyle='#fff593'; x.strokeRect(mx-r+.5,my-r+.5,r*2,r*2);
+    x.fillRect(mx-3,my-1,7,3); x.fillRect(mx-1,my-3,3,7);
+  }
   x.fillStyle = '#ff7a5c'; const hy = fy(Math.max(0, F.hook.y)), hx = fx(F.hook.x); if (F.phase === 'wait' || F.phase === 'fight') { x.fillRect(hx, 0, 1, hy); x.fillRect(hx - 1, hy, 3, 2); } x.fillStyle = 'rgba(255,240,160,.5)'; x.fillRect(0, fy(S.depth * z.ppm), w, 1);
 }
