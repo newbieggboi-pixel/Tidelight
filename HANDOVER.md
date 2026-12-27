@@ -8,7 +8,7 @@
 |---|---|
 | เกมที่เปิดอยู่ | https://tidelight.onrender.com |
 | GitHub | https://github.com/newbieggboi-pixel/Tidelight (สาธารณะ, branch `main`) |
-| Commit ล่าสุด | `262b63fa2a17b47ddd63835379098949b7897f7b` (27 ธ.ค. 2026) |
+| Commit ล่าสุด | `58ab7fef697e9fca33c73bbfddec8001415362a4` (27 ธ.ค. 2026) |
 | ที่ Render เผยแพร่อยู่ | commit เดียวกัน |
 
 เอกสารและเครื่องมือชุดนี้อยู่ใน branch `handover` ซึ่งแตกจาก commit ข้างบน ไฟล์ใน `public/`, `server/`, `notify/` เหมือน `main` ทุกไฟล์ สิ่งที่เพิ่มคือเอกสาร, `docs/`, `dev/`, `tools/ref/`, `tools/sim.mjs`, `.env.example` และบรรทัดนำทางใน `README.md` กับ `.gitignore`
@@ -209,7 +209,7 @@ node dev/server.mjs         # เปิด http://localhost:8123
 ขั้นตอนขึ้นเว็บ:
 
 1. `node dev/check.mjs --deploy` และทดสอบตาม `AGENTS.md`
-2. เพิ่มเลขแคช: แก้ JS/CSS → `?v=` ใน `public/index.html` (ตอนนี้ 20 สองจุด), แก้ภาพ/JSON/.bin → `V` ใน `public/js/assets.js` (ตอนนี้ 10)
+2. เพิ่มเลขแคช: แก้ JS/CSS → `?v=` ใน `public/index.html` (ตอนนี้ 21 สองจุด), แก้ภาพ/JSON/.bin → `V` ใน `public/js/assets.js` (ตอนนี้ 10)
 3. push เข้า `main`
 4. **กด Manual Deploy เอง** ค่า auto-deploy ของเว็บเปิดอยู่ แต่ที่ผ่านมา push แล้วไม่ทำงาน รอสัก 10 วินาทีหลัง push ก่อนกด เคยเร็วไปแล้วได้ commit เก่า
 5. ตรวจว่า commit ที่ขึ้นเป็น `live` ตรงกับที่ push แล้วเปิดเว็บดูจริง
