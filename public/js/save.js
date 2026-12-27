@@ -1,6 +1,6 @@
 // The journal owns the base revision, pending choice and immutable in-flight request.
 // Local saves are previews. Only a server snapshot can supply a wallet or inventory.
-import { S, N, setState, clean, fresh } from './state.js';
+import { S, N, SIM, setState, clean, fresh } from './state.js';
 import { CLOUD } from '../data/config.js';
 const P2=location.hash==='#p2'?'.p2':'', KEY='tidelight.save'+P2, ID='tidelight.guest'+P2;
 const get=k=>{ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -41,12 +41,12 @@ export function loadLocal() {
   setState({...j,ruby:0}); return true;
 }
 export function record(type,v,extra={}) {
-  if (clash || trading || moved() || inClaude()) return;
+  if (SIM.on || clash || trading || moved() || inClaude()) return;
   actions.push({type,v,day:S.day,min:S.min,...extra});
   dirty=true;
 }
 export function save() {
-  if(clash || trading || moved() || cloud.state==='wait') return;
+  if(SIM.on || clash || trading || moved() || cloud.state==='wait') return;
   S.t=Date.now(); dirty=true; put(KEY,snap()); remember();
 }
 async function post(path,body) {
@@ -91,7 +91,7 @@ export async function guest(name) {
   } catch { cloud.state='err'; return false; }
 }
 export async function topups() {
-  if(!cloud.code || clash || trading || cloud.state==='wait') return 0;
+  if(SIM.on || !cloud.code || clash || trading || cloud.state==='wait') return 0;
   const generation=epoch, me=cloud.code, rev=cloud.rev;
   try {
     const w=await rpc('tl_wallet',{p_code:me});
@@ -159,7 +159,7 @@ export async function resume(newer) {
 }
 // Preserve the original request UUID if the connection failed after commit.
 export async function reconnect() {
-  if(inClaude() || busy || trading || moved() || cloud.state!=='err') return;
+  if(SIM.on || inClaude() || busy || trading || moved() || cloud.state!=='err') return;
   if(!cloud.code) {
     if(S.made && !session()?.code) await guest(S.name);
     return;
@@ -168,6 +168,7 @@ export async function reconnect() {
   else await flush(true);
 }
 export async function push() {
+  if(SIM.on) return false;
   if(clash || trading || cloud.state==='wait') return false;
   save();
   for(let i=0;i<60;i++) {
@@ -180,7 +181,7 @@ export async function push() {
   return false;
 }
 export async function flush(force=false) {
-  if(clash || trading || moved() || ['wait','out'].includes(cloud.state)) return;
+  if(SIM.on || clash || trading || moved() || ['wait','out'].includes(cloud.state)) return;
   if(busy) { if(force) again=true; return; }
   if((!dirty && !flight) || (!doc && !cloud.code) || (!force && Date.now()-last<12000)) return;
   busy=true; last=Date.now(); const generation=epoch;

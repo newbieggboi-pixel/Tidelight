@@ -200,3 +200,10 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .myProfile section{grid-column:2}
 #myAvatar{height:11rem;max-width:100%;object-fit:contain}
 @media(max-height:420px){.myStats,.records{gap:.14rem}.records div,.bestFish{padding:.1rem .35rem}#myAvatar{height:10rem}}
+
+/* โหมดจำลองของแอดมิน */
+#simb{left:calc(.6rem + var(--sl,0rem));top:calc(3.8rem + var(--st,0rem));background:var(--gold);color:#4a2500;padding:.2rem .7rem;font-size:.95rem;font-weight:500}
+.sim #bMate,.sim #bCog,.sim #fairButton,.sim #atlas,.sim #bNpc,.sim #bBoss,.sim #bBoon,.sim #mates{display:none!important}.sim #bRuby,.sim #portrait{pointer-events:none}
+.simv{display:grid;grid-template-columns:minmax(13rem,2fr) 3fr;gap:.8rem;align-items:start}.simv p{margin:.15rem 0 .4rem;color:var(--soft);font-size:.95rem}.simv h3{margin:.2rem 0}
+.simf{display:grid;gap:.35rem;max-height:calc(var(--vh,100vh) - 8.5rem);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;position:sticky;top:0}.simf button{display:flex;gap:.6rem;align-items:center;text-align:left;background:var(--card);padding:.35rem .6rem;min-height:3.1rem}.simf button.on{background:var(--line);box-shadow:inset .3rem 0 0 var(--gold)}.simf i{flex:none;width:4rem;height:2.5rem;display:grid;place-items:center}.simf small,.simr small,.siml small{display:block;color:var(--soft);font-size:.88rem;font-weight:400}
+.simr{display:grid;grid-template-columns:3.6rem 2.75rem 1fr 2.75rem;gap:.4rem;align-items:center;margin-bottom:.35rem}.simr button{background:var(--line);min-height:2.75rem;font-size:1.4rem;padding:0}.simr b{background:var(--ink);text-align:center;font-weight:500;padding:.2rem .3rem;line-height:1.25;min-height:2.75rem}.simh{display:flex;justify-content:space-between;align-items:center;gap:.6rem}.simh .btn{flex:none}.siml b{color:#ffc2b0;font-weight:500}.siml b.y{color:#a8f08a}

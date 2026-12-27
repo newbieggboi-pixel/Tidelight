@@ -31,6 +31,7 @@ export function clean(o) {                                   // เซฟจา�
   s.depth = num(o.depth, 3, .5, 2000); s.lamp = !!o.lamp; s.mute = !!o.mute; for (const k in s.st) s.st[k] = num(o.st?.[k], 0, 0, 1e12); if (o.tut && typeof o.tut === 'object') for (const k of ['sold', 'up', 'rod']) if (o.tut[k]) s.tut[k] = 1; return s;
 }
 export function setState(o) { S = clean(o); }
+export const SIM = { on: false, f: null, o: null, log: [], from: 0 }; export function swap(s) { S = s; }          // โหมดจำลองของแอดมิน (js/sim.js)
 export const g = k => k === 'rod' ? ROD[S.rod] : GEAR[k].lv[S.gear[k]];
 // ---------- เลเวลและ EXP
 const XR = { common: 6, uncommon: 10, rare: 20, epic: 45, legendary: 110, mythic: 220 };
