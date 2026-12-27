@@ -28,7 +28,7 @@ btn('bBack', reelIn); btn('bHome', () => { if (F.phase === 'fight') U.toast('ก
 const begin = () => { if(SV.clash || SV.cloud.state==='wait') return; S.mute && AU.mute(true); home(); if (!S.made && !S.st.caught) U3.startCreate(); }; const enterNow = async () => { if (!SV.inClaude() && !SV.session()?.code) { if (!(await SV.guest(S.name))) U.toast('ยังเชื่อมคลาวด์ไม่ได้ เกมบันทึกในเครื่องไว้ให้ก่อน'); } else SV.flush(true); BT.beat(); if (SV.cloud.state === 'out') U.toast('บัญชีนี้ออกจากระบบแล้ว ไปที่ตั้งค่าเพื่อล็อกอินใหม่'); const n = await SV.topups(); if (n) { U.toast(`ได้รับรูบี้ที่เติม +${n}`); U.hud(); } SH.sync(); if (SV.cloud.admin) SH.pend(); NT.settle(); const rm = new URLSearchParams(location.search).get('room'); if (rm && /^[0-9A-Za-z]{5}$/.test(rm) && SV.cloud.code) { history.replaceState(null, '', location.pathname + location.hash); U2.joinCode(rm.toUpperCase()); } };
 btn('go', () => { if(SV.clash || SV.cloud.state==='wait') return; begin(); if (S.made || S.st.caught) enterNow(); }); btn('bRuby', () => { if (F.phase !== 'fight') U.open(U3.rubyView); }); btn('gc', U4.openAcc); $('fs').hidden = SC.app; if (!SC.can) $('fsT').textContent = 'วิธีเล่นเต็มจอ'; else $('fsT').dataset.fs = ''; btn('bFs', SC.toggle); btn('fs', () => SC.can ? SC.toggle() : U.open(U.homeView)); btn('bNpc', () => { if (F.phase === 'idle') U.open(F.z.xmas ? U2.santaView : U.marinView); else U.toast('เก็บสายก่อนแล้วค่อยคุย'); });
 addEventListener('keydown', e => { if (e.repeat || ['TEXTAREA', 'INPUT'].includes(e.target.tagName)) return; if (e.code === 'Space' || e.code === 'Enter') { if (canPlay()) { e.preventDefault(); AU.start(); down(); } } if (e.code === 'ArrowUp') F.up = canPlay(); if (e.code === 'ArrowDown') F.down = canPlay(); if (e.code === 'KeyF' && SC.can && !e.ctrlKey && !e.metaKey) SC.toggle(); if (e.code === 'Escape' && U.isOpen() && !U.asking() && F.phase !== 'card') U.close(); }); addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') up(); if (e.code === 'ArrowUp') F.up = false; if (e.code === 'ArrowDown') F.down = false; });
-addEventListener('blur', () => { up(); F.up = F.down = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { up(); SV.save(); SV.flush(true); } last = 0; });
+addEventListener('blur', () => { up(); F.up = F.down = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden && mode!=='title') { up(); SV.save(); SV.flush(true); } last = 0; });
 // ---------- เหตุการณ์จากการตกปลา
 let msg = '', msgT = 0; const say = (s, d = 1.8) => { msg = s; msgT = d; };
 listen({
@@ -113,5 +113,13 @@ function refreshed() {
 }
 const who = () => { const c = SV.cloud; $('gc').hidden = SV.inClaude(); if (SV.inClaude()) $('cloud').textContent = c.state === 'ok' ? 'เซฟในบัญชีพร้อมใช้งาน' : ''; else if (c.code) $('cloud').textContent = (c.name || 'Guest') + (c.state === 'ok' ? ' · เซฟคลาวด์พร้อม' : c.state === 'out' ? ' · ออกจากระบบแล้ว กดล็อกอินใหม่' : c.state === 'err' ? ' · ออฟไลน์ ใช้เซฟในเครื่อง' : ' · กำลังเชื่อมคลาวด์'); else $('cloud').textContent = ''; };
 SV.watch(newer,refreshed,U.toast); who(); const booted = SV.resume(async o=>{ if(await newer(o)) setState(o); }); booted.then(() => { who(); if (mode === 'title') $('go').textContent = goText(); NT.settle(); });
+const reconnect = async () => {
+  if(document.hidden || SV.cloud.state!=='err') return;
+  await SV.reconnect();
+  who();
+  if(SV.cloud.state==='ok' && !SV.clash) { U.hud(); NT.settle(); }
+};
+addEventListener('online',reconnect);
+document.addEventListener('visibilitychange',reconnect);
 requestAnimationFrame(frame);
 if (location.hash === '#dev') window.dev = { step, SV, get S() { return S; }, F, V: R.V, add, U, home, sail, setState, FISH_BY_ID, press, release, R, T, N, NT, TR, U2, U3, PR, callBoss, A, ORD: 1 };

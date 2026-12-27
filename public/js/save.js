@@ -157,10 +157,16 @@ export async function resume(newer) {
     remember();
   } catch { cloud.state='err'; }
 }
-// Retry a pending question after a connection loss without ever advancing its base revision.
-addEventListener('online',()=>{
-  if(clash && !busy && cloud.state==='err') resume(chooser);
-});
+// Preserve the original request UUID if the connection failed after commit.
+export async function reconnect() {
+  if(inClaude() || busy || trading || moved() || cloud.state!=='err') return;
+  if(!cloud.code) {
+    if(S.made && !session()?.code) await guest(S.name);
+    return;
+  }
+  if(clash || (!dirty && !flight)) await resume(chooser);
+  else await flush(true);
+}
 export async function push() {
   if(clash || trading || cloud.state==='wait') return false;
   save();
@@ -180,6 +186,7 @@ export async function flush(force=false) {
   busy=true; last=Date.now(); const generation=epoch;
   try {
     if(doc) { await doc.set({json:JSON.stringify(snap()),t:S.t}); dirty=false; cloud.state='ok'; return; }
+    const retryWithChanges=!!flight && dirty;
     if(!flight) {
       flight={request:crypto.randomUUID(),rev:cloud.rev,prefs:prefs(),actions:structuredClone(actions.slice(0,256))};
       dirty=actions.length>flight.actions.length;
@@ -210,6 +217,7 @@ export async function flush(force=false) {
       const clock={day:S.day,min:S.min,zone:S.zone};
       setState({...r.save,...view,...clock,ruby:r.ruby});
       cloud.name=S.name;
+      if(retryWithChanges) again=true;
     } else { dirty=true; again=true; }
     put(KEY,snap()); remember();
   } catch { cloud.state='err'; remember(); }

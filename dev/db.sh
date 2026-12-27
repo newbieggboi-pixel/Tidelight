@@ -17,8 +17,10 @@ S
   for f in "$HERE"/server/0*.sql; do sed '/create extension if not exists pg_net/d' "$f" | sqlq >/dev/null; echo "ลง $(basename "$f")"; done
 }
 start() {
+  SOCKET="-k $D"
+  if [ "${TL_QA_TCP_ONLY:-}" = 1 ]; then SOCKET="-c unix_socket_directories="; fi
   [ -d "$D/d" ] || { mkdir -p "$D"; [ "$(id -u)" = 0 ] && chown postgres "$D"; as "$BIN/initdb -D $D/d -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null"; NEW=1; }
-  as "$BIN/pg_ctl -D $D/d status >/dev/null 2>&1" || as "$BIN/pg_ctl -D $D/d -l $D/log -o '-p 5499 -c listen_addresses=127.0.0.1 -k $D' -w start >/dev/null"
+  as "$BIN/pg_ctl -D $D/d status >/dev/null 2>&1" || as "$BIN/pg_ctl -D $D/d -l $D/log -o '-p 5499 -c listen_addresses=127.0.0.1 $SOCKET' -w start >/dev/null"
   [ -z "$NEW" ] || apply; echo "ฐานข้อมูลในเครื่องพร้อม: $URL"
 }
 case "$1" in
