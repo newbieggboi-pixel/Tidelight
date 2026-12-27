@@ -1,9 +1,13 @@
+import { economy } from '../server/economy/verify.js';
 // เซิร์ฟเวอร์สำหรับพัฒนาในเครื่อง ไม่ต้องลงแพ็กเกจเพิ่ม (Node 20 ขึ้นไป)
 //   node dev/server.mjs           ตัวเกม + ฐานข้อมูลในเครื่อง + ห้องเพื่อนจำลอง (ต้องรัน sh dev/db.sh start ก่อน)
 //   node dev/server.mjs --plain   ไฟล์เกมล้วน เหมือน Render static site ทุกอย่าง
 // โหมดปกติจะส่ง data/config.js ฉบับชี้มาที่เครื่องนี้แทน โดยไม่แก้ไฟล์จริง เกมจึงไม่ติดต่อฐานข้อมูลของผู้เล่นจริง
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public'), PORT = +(process.env.PORT || 8123), PLAIN = process.argv.includes('--plain'), DB = process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:5499/postgres';
+if (!PLAIN && (!/^postgresql:\/\/[^/?#@]+@(127\.0\.0\.1|localhost):[0-9]+\/[a-zA-Z0-9_]+$/.test(DB) || process.env.PGHOSTADDR || process.env.PGSERVICE)) {
+  throw new Error('Use an explicit loopback PostgreSQL database without connection overrides');
+}
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.bin': 'application/octet-stream' };
 const lit = v => { if (v === null || v === undefined) return 'null'; const t = 'q' + crypto.randomBytes(8).toString('hex'); return `$${t}$${typeof v === 'object' ? JSON.stringify(v) : String(v)}$${t}$`; };
 function sql(role, fn, args) {                                                          // เรียกฟังก์ชัน tl_* ด้วยสิทธิ์เดียวกับของจริง (anon หรือ service_role)
@@ -16,6 +20,7 @@ const srv = http.createServer(async (q, r) => {
   try {
     if (!PLAIN && q.method === 'POST') {
       const m = /^\/rest\/v1\/rpc\/(tl_[a-z_]+)$/.exec(u.pathname); if (m) { try { return json(200, await sql('anon', m[1], await body(q))); } catch (e) { console.log(m[1], e.message); return json(400, JSON.stringify({ message: e.message })); } }
+      if (u.pathname === '/functions/v1/economy') return json(200,JSON.stringify(await economy(await body(q), async (fn,args)=>JSON.parse(await sql('service_role',fn,args)))));
       if (u.pathname === '/functions/v1/slip') { const b = await body(q), one = (x, y) => sql('service_role', 'tl_slip_put', { p_code: b.code, p_order: b.order, p_b64: x, p_ref: y }); const pre = await one(null, null); return json(200, JSON.parse(pre)?.ok ? await one(b.jpg, null) : pre); }      // เหมือนของจริง ยกเว้นไม่อ่าน QR ในสลิป
       if (u.pathname.startsWith('/functions/v1/')) return json(501, '{"ok":false,"why":"server"}');                                                                       // Google login ใช้ได้เฉพาะเว็บจริง
     }
@@ -35,4 +40,4 @@ function got(me, m) {
   if (m.event === 'phx_join') { me.topics.add(m.topic); me.send({ topic: m.topic, event: 'phx_reply', ref: m.ref, payload: { status: 'ok', response: {} } }); } else if (m.event === 'heartbeat') me.send({ topic: 'phoenix', event: 'phx_reply', ref: m.ref, payload: { status: 'ok', response: {} } });
   else if (m.event === 'broadcast' && me.topics.has(m.topic)) for (const o of socks) if (o !== me && o.topics.has(m.topic)) o.send({ topic: m.topic, event: 'broadcast', ref: null, payload: m.payload });
 }
-srv.listen(PORT, () => console.log(`เปิดเกมที่ http://localhost:${PORT}/ ${PLAIN ? '(ไฟล์ล้วน)' : '(ฐานข้อมูลในเครื่อง)'}`));
+srv.listen(PORT, '127.0.0.1', () => console.log(`เปิดเกมที่ http://localhost:${PORT}/ ${PLAIN ? '(ไฟล์ล้วน)' : '(ฐานข้อมูลในเครื่อง)'}`));

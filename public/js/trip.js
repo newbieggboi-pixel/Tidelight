@@ -10,20 +10,39 @@ export function addSpot(type) {
   const z = ZONE[T.zone]; if (T.spots.length > 6) return; const t = type || (T.spots.some(s => s.t === 'shrine') ? pick(['chest', 'chest', 'nest', 'vortex', 'relic']) : 'shrine');
   for (let i = 0; i < 40; i++) { const x = R(z.bw + 90, Math.min(z.w - 60, z.bw + 560)), bot = Math.min(gndOf(x) - 16, reach() - 6), y = ['vortex'].includes(t) ? R(60, bot) : i < 25 ? bot : R(60, bot); if (y < 50 || T.spots.some(s => Math.abs(s.x - x) < 90)) continue; T.spots.push({ t, x, y, seen: false, p: 0, done: false }); return; }
 }
-export function nearSpots(h, dt, live) {                                             // เรียกทุกเฟรมขณะสายอยู่ในน้ำ
-  for (const s of T.spots) { if (s.done) continue; const d = Math.hypot(s.x - h.x, s.y - h.y); if (!s.seen && d < 95) { s.seen = true; hook.say?.('พบ' + SPOTS[s.t] + '! หย่อนเบ็ดไปแตะ'); } if (live && s.seen && d < 30) { s.p += dt / .7; if (s.p >= 1) { s.done = true; T.found++; open(s); } } else s.p = Math.max(0, s.p - dt); }
+export function nearSpots(h, dt, live, ticket) {                                             // เรียกทุกเฟรมขณะสายอยู่ในน้ำ
+  for (const s of T.spots) { if (s.done) continue; const d = Math.hypot(s.x - h.x, s.y - h.y); if (!s.seen && d < 95) { s.seen = true; hook.say?.('พบ' + SPOTS[s.t] + '! หย่อนเบ็ดไปแตะ'); } if (live && s.seen && d < 30) { s.p += dt / .7; if (s.p >= 1) { s.done = true; T.found++; open(s,ticket); } } else s.p = Math.max(0, s.p - dt); }
   T.spots = T.spots.filter(s => !s.done || (s.fade = (s.fade ?? 1) - dt * 1.5) > 0);
 }
 export const nextBoon = () => BOON_AT.find(n => n > T.n);
 function coins(n) { n = Math.round(n); S.coins += n; T.coins += n; S.st.earned += n; return N(n); }
 function xp(n) { n = Math.round(n * (1 + mod('xp') / 100)); T.xp += n; hook.xp?.(gainXp(n)); return n; }
-function open(s) {
-  const u = unit(T.zone); xp(12 * (1 + ZN[T.zone][2]));
-  if (s.t === 'chest') { const k = pick(Object.keys(BAITS).filter(b => b !== 'worm').slice(0, 3 + ZN[T.zone][2])); S.baits[k] = (S.baits[k] || 0) + 4; hook.got?.('หีบสมบัติจม', `ได้ ${coins(u * R(2.5, 5))} เหรียญ และ${BAITS[k].name} 4 ชิ้น`); }
-  else if (s.t === 'relic') { const o = RELICS.filter(r => !S.own.includes(r)); if (o.length && Math.random() < .4) { const id = pick(o); give(id); hook.got?.('โถโบราณ', 'ข้างในมีของแต่ง: ' + DECO_BY[id].name, id); } else hook.got?.('โถโบราณ', `ข้างในมีเหรียญเก่า ${coins(u * R(4, 7))} เหรียญ`); }
+import { fightRandom } from './rules.js';
+// The client previews the same reward the server calculates from its cast ticket.
+export function spotPrize(type,ticket,index) {
+  const random=fightRandom(ticket);
+  for(let i=1;i<index;i++) { random(); random(); }
+  const u=unit(T.zone);
+  if(type==='chest') {
+    const kinds=Object.keys(BAITS).filter(b=>b!=='worm').slice(0,3+ZN[T.zone][2]);
+    return {bait:kinds[Math.floor(random()*kinds.length)],coins:Math.round(u*(2.5+random()*2.5))};
+  }
+  if(type==='relic') {
+    const list=RELICS.filter(r=>!S.own.includes(r));
+    if(list.length && random()<.4) return {relic:list[Math.floor(random()*list.length)]};
+    return {coins:Math.round(u*(4+random()*3))};
+  }
+  return {};
+}
+function open(s,ticket) {
+  const prize=spotPrize(s.t,ticket,T.found);
+  xp(12 * (1 + ZN[T.zone][2]));
+  if (s.t === 'chest') { const k = prize.bait; S.baits[k] = (S.baits[k] || 0) + 4; hook.got?.('หีบสมบัติจม', `ได้ ${coins(prize.coins)} เหรียญ และ${BAITS[k].name} 4 ชิ้น`); }
+  else if (s.t === 'relic') { const id=prize.relic; if (id) { give(id); hook.got?.('โถโบราณ', 'ข้างในมีของแต่ง: ' + DECO_BY[id].name, id); } else hook.got?.('โถโบราณ', `ข้างในมีเหรียญเก่า ${coins(prize.coins)} เหรียญ`); }
   else if (s.t === 'shrine') { T.need++; hook.got?.('ศาลเจ้าใต้น้ำ', 'เลือกพรเพิ่มได้ 1 อย่าง'); }
   else if (s.t === 'nest') { T.lucky += 2; hook.got?.('รังปลาหายาก', 'ปลา Rare ขึ้นไป 2 ตัวว่ายออกมาแล้ว'); hook.lucky?.(s); }
   else { hook.got?.('วังวนฝูงปลา', 'ปลาทั้งฝูงว่ายมารอบเบ็ด'); hook.shoal?.(s); }
+  hook.spot?.(s.t,{index:T.found,ticket});
 }
 export function caught(c, f, coin) { T.n++; T.coins += coin; const p = base(f) * c.s ** 1.7; if (!T.best || p > T.best.p) T.best = { id: c.id, s: c.s, p }; if (BOON_AT.includes(T.n)) T.need++; if (T.bet > 0 && ORDER.indexOf(f.rarity) >= 2) { T.bet = 0; hook.got?.('ชนะเดิมพัน', `ลุงจ่ายให้ ${coins(unit(T.zone) * 6)} เหรียญ`); } }
 export function offerBoons() { if (T.choice) return T.choice; const o = BOONS.filter(b => T.boons.filter(x => x === b.id).length < b.max && !(b.ps && (b.ps !== 'nobait') && has(b.ps))); const r = []; while (r.length < 3 && o.length) r.push(o.splice(Math.floor(Math.random() * o.length), 1)[0].id); return T.choice = r; }

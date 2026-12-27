@@ -32,16 +32,22 @@ with sync_playwright() as pw:
     A.evaluate("dev.U.act('sellall')"); A.wait_for_timeout(300); n, c1 = A.evaluate('[dev.S.box.length, dev.S.coins]'); ok('ขายปลาได้เหรียญ', n == 0 and c1 > c0, f'{c0} -> {c1}')
     # ---- เซฟคลาวด์
     A.evaluate('dev.U.close()'); A.evaluate('dev.SV.push()'); code = A.evaluate('dev.SV.cloud.code'); B = boot(b); r = B.evaluate("async c=>{const r=await dev.SV.peek(c);return r&&[r.save.coins,r.save.st.caught]}", code); ok('อีกเครื่องโหลดเซฟเดิมจากคลาวด์ได้', r == [c1, A.evaluate('dev.S.st.caught')], r)
+    # The server checks ownership. Use a second real catch instead of injecting a fish into RAM.
+    A.evaluate("dev.sail('pond')"); A.wait_for_function('dev.F.on'); A.evaluate(BOT)
+    A.wait_for_function("dev.F.phase==='card' && !document.querySelector('#modal').hidden", timeout=150000)
+    A.evaluate('clearInterval(window.__b)'); A.tap('[data-a=keep]'); A.evaluate('dev.home()'); A.wait_for_timeout(700)
+    A.evaluate('dev.U.close()'); assert A.evaluate('dev.SV.push()')
+    fish = A.evaluate("dev.S.box[0]"); assert fish
     # ---- ห้องเพื่อน
     start(B, 'เพื่อน'); B.evaluate('dev.U.close()'); A.evaluate("dev.NT.join('')"); A.wait_for_function("dev.NT.R.state==='on'", timeout=15000); room = A.evaluate('dev.NT.R.code'); B.evaluate('c=>{dev.NT.join(c)}', room); B.wait_for_function("dev.NT.R.state==='on'", timeout=15000)
     A.wait_for_function("dev.NT.live().length===1 && !dev.NT.live()[0].fresh", timeout=15000); B.wait_for_function("dev.NT.live().length===1 && !dev.NT.live()[0].fresh", timeout=15000); ok('สองเครื่องอยู่ห้องเดียวกันและเห็นกัน', A.evaluate('dev.NT.live()[0].n') == 'เพื่อน', 'ห้อง ' + room)
     B.evaluate("dev.NT.say('สวัสดี')"); A.wait_for_function("dev.NT.R.log.some(l=>l[1]==='สวัสดี')", timeout=8000); ok('แชตถึงกัน', True); shot(A, '4-friends')
     # ---- เทรดปลา
-    A.evaluate("dev.S.box.push({id:'minnow',s:1});dev.NT.askTrade(dev.NT.live()[0])"); B.wait_for_function("dev.NT.X&&dev.NT.X.st==='asked'", timeout=8000); B.evaluate("dev.NT.answerTrade(true)"); A.wait_for_function("dev.NT.X.st==='open'", timeout=8000)
-    A.evaluate("dev.NT.setMine([{id:'minnow',s:1}])"); B.wait_for_function("dev.NT.X.theirs.length===1", timeout=8000); A.evaluate('dev.NT.lockTrade()'); B.wait_for_function('dev.NT.X.okYou', timeout=8000); B.evaluate('dev.NT.lockTrade()')
-    try: B.wait_for_function("dev.S.box.some(f=>f.id==='minnow')", timeout=20000); A.wait_for_function('!dev.S.esc', timeout=20000)
+    A.evaluate("dev.NT.askTrade(dev.NT.live()[0])"); B.wait_for_function("dev.NT.X&&dev.NT.X.st==='asked'", timeout=8000); B.evaluate("dev.NT.answerTrade(true)"); A.wait_for_function("dev.NT.X.st==='open'", timeout=8000)
+    A.evaluate("dev.NT.setMine([dev.S.box[0]])"); B.wait_for_function("dev.NT.X.theirs.length===1", timeout=8000); A.evaluate('dev.NT.lockTrade()'); B.wait_for_function('dev.NT.X.okYou', timeout=8000); B.evaluate('dev.NT.lockTrade()')
+    try: B.wait_for_function("dev.S.box.length===1 && !dev.NT.X", timeout=20000); A.wait_for_function('!dev.NT.X && !dev.S.esc', timeout=20000)
     except Exception: pass
-    ok('เทรดแล้วปลาย้ายข้างเดียว ไม่หายไม่ซ้ำ', B.evaluate("dev.S.box.filter(f=>f.id==='minnow').length") == 1 and A.evaluate("dev.S.box.filter(f=>f.id==='minnow').length") == 0)
+    ok('เทรดแล้วปลาย้ายข้างเดียว ไม่หายไม่ซ้ำ', B.evaluate("dev.S.box") == [fish] and A.evaluate("dev.S.box.length") == 0 and B.evaluate("async()=> (await dev.SV.peek(dev.SV.cloud.code)).save.box") == [fish])
     # ---- ไอดี แอดมิน และร้านโหมดทดสอบ
     uid = 'dev' + str(int(time.time()))[-8:]; rpc = "async([f,a])=>dev.SV.rpc(f,a)"; r = A.evaluate(rpc, ['tl_setid', {'p_user': uid, 'p_pass': 'local-' + uid, 'p_code': code}]); ok('ตั้งไอดีให้บัญชีเดิม', r['ok']); r = B.evaluate(rpc, ['tl_login', {'p_user': uid, 'p_pass': 'local-' + uid}]); ok('ล็อกอินจากอีกเครื่องได้เซฟเดิม', r['ok'] and r['save']['st']['caught'] >= 1)
     subprocess.run(['sh', HERE + '/db.sh', 'admin', uid], check=True, stdout=subprocess.DEVNULL); r0 = A.evaluate('dev.S.ruby'); s = A.evaluate(rpc, ['tl_shop', {'p_code': code}]); ok('ร้านเปิดโหมดทดสอบ', s['mode'] == 'test' and len(s['goods']) == 5)

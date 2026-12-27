@@ -122,3 +122,5 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .low #act{width:6.6rem;height:6.6rem;font-size:1.2rem}.low #sonar canvas{width:6.2rem;height:4.7rem}.low #sonar{top:3.6rem}.low .hd{padding:.25rem .6rem}.low .bd{padding:.5rem .6rem}.low #modal{padding-top:calc(.3rem + var(--st));padding-bottom:calc(.3rem + var(--sb) + var(--kb))}.low .str .so{display:none}.low .sth button,.low .sth{min-height:2.2rem}.low .rp{min-height:9rem}.low .rp img{max-height:8.6rem}.low .ri p{line-height:1.2}
 [data-a=rview]{min-height:2.75rem}
 #names.ph span:not(:empty){background:#0b2e38d9;padding:.05rem .5rem;text-shadow:none;font-size:.82rem}
+/* Keep the full two-digit countdown inside its own background after Mitr loads. */
+.hb.mr>b{flex:none;width:max-content;min-width:max-content;font-variant-numeric:tabular-nums}
