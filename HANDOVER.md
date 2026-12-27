@@ -8,7 +8,7 @@
 |---|---|
 | เกมที่เปิดอยู่ | https://tidelight.onrender.com |
 | GitHub | https://github.com/newbieggboi-pixel/Tidelight (สาธารณะ, branch `main`) |
-| Commit ล่าสุด | `06fdb0afcdce9fd49c1acd99776aeb7aa7d8b2ae` (27 ธ.ค. 2026) |
+| Commit ล่าสุด | `de508795bf8fb29e56740d68d844378d94b0cb94` (27 ธ.ค. 2026) |
 | ที่ Render เผยแพร่อยู่ | commit เดียวกัน |
 
 เอกสารและเครื่องมือชุดนี้อยู่ใน branch `handover` ซึ่งแตกจาก commit ข้างบน ไฟล์ใน `public/`, `server/`, `notify/` เหมือน `main` ทุกไฟล์ สิ่งที่เพิ่มคือเอกสาร, `docs/`, `dev/`, `tools/ref/`, `tools/sim.mjs`, `.env.example` และบรรทัดนำทางใน `README.md` กับ `.gitignore`
@@ -209,7 +209,7 @@ node dev/server.mjs         # เปิด http://localhost:8123
 ขั้นตอนขึ้นเว็บ:
 
 1. `node dev/check.mjs --deploy` และทดสอบตาม `AGENTS.md`
-2. เพิ่มเลขแคช: แก้ JS/CSS → `?v=` ใน `public/index.html` (ตอนนี้ 24 สองจุด), แก้ภาพ/JSON/.bin → `V` ใน `public/js/assets.js` (ตอนนี้ 10)
+2. เพิ่มเลขแคช: แก้ JS/CSS → `?v=` ใน `public/index.html` (ตอนนี้ 25 สองจุด), แก้ภาพ/JSON/.bin → `V` ใน `public/js/assets.js` (ตอนนี้ 10)
 3. push เข้า `main`
 4. **กด Manual Deploy เอง** ค่า auto-deploy ของเว็บเปิดอยู่ แต่ที่ผ่านมา push แล้วไม่ทำงาน รอสัก 10 วินาทีหลัง push ก่อนกด เคยเร็วไปแล้วได้ commit เก่า
 5. ตรวจว่า commit ที่ขึ้นเป็น `live` ตรงกับที่ push แล้วเปิดเว็บดูจริง
@@ -269,4 +269,4 @@ Edge Functions และ SQL ลงแยกใน Supabase ไม่ได้�
 
 ## รหัสของขวัญ
 
-ตาราง `game.codes` (ของ เลเวลขั้นต่ำ จำนวนคน วันหมดอายุ) และ `game.code_uses` อยู่ใน `server/013_codes.sql` ผู้เล่นใช้ผ่าน `tl_redeem` ของส่งผ่าน `game.grants` (ออเดอร์เป็น null ได้) หน้าจออยู่ใน `giftView` ของ `public/js/shop.js` เพิ่มรหัสใหม่ด้วยคำสั่ง insert ตามตัวอย่างต้นไฟล์ SQL
+ตาราง `game.codes` (ของ เลเวลขั้นต่ำ จำนวนคน วันหมดอายุ) และ `game.code_uses` อยู่ใน `server/013_codes.sql` ผู้เล่นใช้ผ่าน `tl_redeem` ของส่งผ่าน `game.grants` (ออเดอร์เป็น null ได้) หน้าจออยู่ใน `giftView` ของ `public/js/shop.js` แอดมินสร้างและปิดรหัสในเกมที่ ตั้งค่า > จัดการรหัสของขวัญ (`public/js/codes.js`, `server/014_codes_admin.sql`)
