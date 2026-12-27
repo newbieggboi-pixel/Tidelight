@@ -11,4 +11,4 @@ export const BOSSES = [
   { id: 'b_xmas', zone: 'xmas', name: 'ราชาหิมะจอมซน', title: 'คนแอบแกะของขวัญ', len: 520, kg: 1200, need: 0, weak: ['candy', 'xstar'], deco: 'snowking', coins: 0, fight: F(1.48, 11.8, 52), cmds: ['stop', 'hold', 'mash'], fx: 'ice', move: 'เกมสั่งแล้วทำ', moveD: 'สั่งให้หยุด กดค้าง หรือแตะรัวแบบสุ่ม ทำตามให้ทัน', desc: 'ขโมยของขวัญของซานต้าทุกปี แล้วเอามาคืนตอนวันส่งท้ายปี' }
 ].map(b => ({ ...b, rarity: 'boss', tier: 1, time: 'any', move_: b.move, move: 'slow', school: 1, boss: true, bait: {}, bite: { nibble: [3, 3], gap: .55, win: .95, fake: 0 } }));
 export const BOSS = Object.fromEntries(BOSSES.map(b => [b.id, b])), BOSS_OF = Object.fromEntries(BOSSES.map(b => [b.zone, b]));
-export const BOSS_NEED = 12, BOSS_RETRY = 6;
+export const BOSS_NEED = 12, BOSS_RETRY = 9;

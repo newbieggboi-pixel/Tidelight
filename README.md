@@ -1,5 +1,7 @@
 # Tidelight
 
+**รับช่วงพัฒนาต่อ อ่านก่อน:** [AGENTS.md](AGENTS.md) (กฎ) → [HANDOVER.md](HANDOVER.md) (ระบบและวิธีรัน) → [GAME_DESIGN.md](GAME_DESIGN.md) → [ART_GUIDE.md](ART_GUIDE.md) · รายชื่อปลา [docs/FISH_LIST.md](docs/FISH_LIST.md)
+
 เกมตกปลาพิกเซลอาร์ต 2D เล่นบนเว็บและมือถือแนวนอน: 6 โซน 120 ชนิด 4 ฤดู เบ็ด 14 คัน
 
 - `public/` ตัวเกม (เว็บสแตติก ไม่ต้อง build) Render เผยแพร่จากโฟลเดอร์นี้

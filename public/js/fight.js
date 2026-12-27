@@ -1,13 +1,30 @@
 // ระบบสู้ปลา: คำนวณล้วน ไม่แตะหน้าจอ จึงนำไปจำลองทดสอบสมดุลได้ (tools/sim.mjs)
+import { seals } from '../data/hunt.js';
 export const LO = 16, HI = 86;                    // แรงตึงต่ำกว่า LO = หย่อน, สูงกว่า HI = สายเริ่มขาด
 const R = (a, b, r) => a + (b - a) * r();
 export function newFight(spec, size, gear, d0, rnd = Math.random) {
   const pas = gear.pas instanceof Set ? gear.pas : new Set(gear.pas ? [gear.pas] : []);
-  return { spec, k: spec.fight, pull: (gear.pullOf ?? spec.fight.pull) * Math.pow(size, .7) * (gear.pull || 1), pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: HI, boss: !!spec.boss, ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
+  return { sealIndex:0, spec, k: spec.fight, pull: (gear.pullOf ?? spec.fight.pull) * Math.pow(size, .7) * (gear.pull || 1), pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: HI, boss: !!spec.boss, ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
 }
 const MUL = { pull: .8, tell: .55, rest: .28, anchor: 1.25, frozen: .3, feint: .1 };
 export function stepFight(f, dt, reel, env = {}) {
-  const k = f.k, g = f.gear; f.age += dt; f.t -= dt; f.ev.length = 0; if (reel && !f.was && !f.ext) f.taps++; f.was = reel; if (f.boss) { const c = command(f, dt, reel); if (c) return f.hp <= 0 ? snap(f) : null; }
+  const k = f.k, g = f.gear; f.age += dt; f.t -= dt; f.ev.length = 0; if (reel && !f.was && !f.ext) f.taps++; f.was = reel; if(f.spec.hunt && f.sealIndex<seals.length) {
+    // Each seal gates the reel, even with a maxed rod. Missing a beat ends this cast only.
+    const gate=[.82,.54,.26][f.sealIndex];
+    if(f.cmd || f.d<=f.d0*gate || f.age>4+f.sealIndex*6) {
+      if(f.spec.legend) return legendBeat(f,dt,reel);
+      if(!f.cmd) {
+        const k=seals[f.sealIndex];
+        f.cmd={k,w:1.1,w0:1.1,t:CMD[k].t,bad:0,n:0,need:CMD[k].n||0};
+        f.ev.push('warn');
+      }
+      command(f,dt,reel);
+      if(f.ev.includes('cmdfail')) return 'escape';
+      if(f.ev.includes('cmdok')) f.sealIndex++;
+      return null;
+    }
+  }
+  if (f.boss) { const c = command(f, dt, reel); if (c) return f.hp <= 0 ? snap(f) : null; }
   if (f.t <= 0) {
     if (f.mode === 'pull' || f.mode === 'anchor') { f.mode = 'tell'; f.t = k.tell; f.ev.push('tell'); }
     else if (f.mode === 'tell' && f.boss && f.ph && f.rnd() < (f.spec.fx === 'ink' ? .5 : .32)) { f.mode = 'feint'; f.t = .75; f.ev.push('feint'); }
@@ -17,7 +34,8 @@ export function stepFight(f, dt, reel, env = {}) {
   }
   if (f.pas.has('freeze') && (f.fz += dt) >= 6) { f.fz = 0; f.mode = 'frozen'; f.t = 1.4; f.ev.push('freeze'); }
   const m = f.mode === 'burst' ? k.mul * (f.boss ? [1, 1.06, 1.12][f.ph] : 1) * (f.pas.has('breath') ? .7 : 1) : MUL[f.mode];
-  f.load = f.pull / g.power * m * (.42 + .58 * f.sta) * (env.light && f.spec.lightShy ? 1.35 : 1);
+  const relief=f.pas.has('sakura') && f.age<5 ? .75 : f.pas.has('lava') && f.mode==='burst' ? 1/1.5 : 1;
+  f.load = relief * f.pull / g.power * m * (.42 + .58 * f.sta) * (env.light && f.spec.lightShy ? 1.35 : 1);
   let tgt = reel ? 38 + 55 * f.load : 5 + 31 * f.load;
   if (f.d >= f.d0 + 240) tgt += 30;                 // สายหมดรอก
   f.T += (Math.min(125, tgt) - f.T) * (1 - Math.exp(-(tgt > f.T ? 3.1 : 4.4) * dt));
@@ -30,6 +48,7 @@ export function stepFight(f, dt, reel, env = {}) {
     f.d = Math.max(f.d, f.d0 * .16);
     if (f.sta <= 0) { f.ph++; f.sta = 1; f.hp = Math.min(1, f.hp + .35); f.d = Math.min(f.d0 + 60, f.d + f.d0 * .42); f.mode = 'burst'; f.t = k.burst * 1.25; f.dash = 1; f.ct = 3.5; if (f.ph === 2 && f.spec.hi) f.hi = f.spec.hi; f.ev.push('phase'); }
   }
+  if(f.spec.hunt && f.sealIndex<3) f.d=Math.max(f.d,f.d0*.15);
   if (f.hp <= 0) return snap(f); if (f.slack >= 1) return 'escape'; if (f.d <= 0) return 'land'; return null;
 }
 
@@ -43,4 +62,76 @@ function command(f, dt, reel) {
   c.t -= dt; if (c.k === 'stop' && reel) { c.bad += dt; f.hp -= dt * .9 / Math.sqrt(f.gear.tough); } if (c.k === 'hold') { if (!reel) { c.bad += dt; f.hp -= dt * .7 / Math.sqrt(f.gear.tough); f.d = Math.min(f.d0 + 120, f.d + 90 * dt); } else f.d -= 8 * dt; } if (c.k === 'mash') c.n = f.taps;
   const win = c.k === 'mash' && c.n >= c.need; if (c.t <= 0 || win) { const ok = c.k === 'mash' ? win : c.bad < .55; if (ok) f.sta = Math.max(.02, f.sta - .13); else if (c.k === 'mash') f.hp -= .5 / Math.sqrt(f.gear.tough) + .2; f.ev.push(ok ? 'cmdok' : 'cmdfail'); f.cmd = null; f.ct = (f.ph === 2 ? 4.6 : 7.5) + f.rnd() * 2; f.mode = 'rest'; f.t = ok ? 1.5 : .5; }
   return true;
+}
+
+// Legend beats use only ticket-seeded randomness and replayed controls.
+function legendBeat(f,dt,reel) {
+  const id=f.spec.id, stage=f.sealIndex;
+  if(!f.cmd) {
+    const w=id==='moonveil'?1.95:1.2, period=id==='wreckking'?2.2:1.35;
+    f.cmd={w,w0:w,t:period,period,k:'stop',bad:0,step:0,gap:55,ice:0,
+      double:f.rnd()<.5,real:Math.floor(f.rnd()*3),label:f.spec.move_};
+    f.ev.push('warn');
+  }
+  const c=f.cmd, prev=c.w;
+  c.w-=dt;
+  const warm=c.w>0;
+  if(!warm && prev>0) f.ev.push('cmd');
+  let fail=false, count=1;
+  switch(id) {
+    case 'moonveil': {
+      c.k=c.double?'hold':'stop';
+      c.label=warm?'ฟังแรงสาย…':'◯';
+      const pulse=c.pulse;
+      c.pulse=warm && (Math.abs(c.w-1.52)<.14 || c.double && Math.abs(c.w-.87)<.14);
+      if(c.pulse && !pulse) f.ev.push('tug');
+      f.T=c.pulse?80:34;
+      if(!warm && reel!==c.double) c.bad+=dt;
+      break;
+    }
+    case 'volteel':
+      f.T=Math.min(100,Math.max(18,f.T+dt*(reel?48:-82)));
+      c.label=warm?'ผ่อนสายก่อนฟ้าผ่า':'กระแสไฟ! อย่าดึง';
+      fail=!warm && f.T>36;
+      break;
+    case 'wreckking':
+      c.k='hold';
+      if(!warm) {
+        c.gap=Math.min(100,c.gap+dt*((reel?65:0)-42-stage*4));
+        f.T=100-c.gap;
+        fail=c.gap<=0;
+      }
+      c.label=warm?'เตรียมดึงหนีซากเรือ':'ระยะพ้นสมอ '+Math.ceil(c.gap)+'% · ดึง!';
+      break;
+    case 'tidebloom': {
+      count=3;
+      const real=c.step===c.real;
+      c.k=real?'hold':'stop';
+      c.label=warm?'มองหาฝูงปลาสีทอง':real?'ฝูงปลากลับมา!':'เงากลีบดอกไม้';
+      if(!warm && reel!==real) c.bad+=dt;
+      break;
+    }
+    case 'frosttitan': {
+      count=2+stage;
+      const pull=c.step%2===0;
+      c.k=pull?'hold':'stop';
+      if(!warm) c.ice=Math.max(0,c.ice+dt*(pull===reel?-.7:1.5));
+      fail=c.ice>=1;
+      c.label=warm?'เตรียมดึงแล้วพัก':(pull?'ดึง! ':'พัก! ')+'รอกแข็ง '+Math.round(c.ice*100)+'%';
+      break;
+    }
+  }
+  if(!warm) c.t-=dt;
+  if(fail || c.bad>.57) {
+    f.ev.push('cmdfail');
+    return id==='frosttitan'||id==='volteel'?'snap':'escape';
+  }
+  if(c.t<=0) {
+    if(++c.step<count) { c.t=c.period; c.bad=0; f.ev.push('cmd'); }
+    else {
+      f.ev.push('cmdok'); f.cmd=null; f.sealIndex++; f.T=40;
+      f.sta=Math.max(.02,f.sta-.12); f.mode='rest'; f.t=1.4;
+    }
+  }
+  return null;
 }

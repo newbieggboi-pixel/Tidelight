@@ -122,3 +122,81 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .low #act{width:6.6rem;height:6.6rem;font-size:1.2rem}.low #sonar canvas{width:6.2rem;height:4.7rem}.low #sonar{top:3.6rem}.low .hd{padding:.25rem .6rem}.low .bd{padding:.5rem .6rem}.low #modal{padding-top:calc(.3rem + var(--st));padding-bottom:calc(.3rem + var(--sb) + var(--kb))}.low .str .so{display:none}.low .sth button,.low .sth{min-height:2.2rem}.low .rp{min-height:9rem}.low .rp img{max-height:8.6rem}.low .ri p{line-height:1.2}
 [data-a=rview]{min-height:2.75rem}
 #names.ph span:not(:empty){background:#0b2e38d9;padding:.05rem .5rem;text-shadow:none;font-size:.82rem}
+/* Keep the full two-digit countdown inside its own background after Mitr loads. */
+.hb.mr>b{flex:none;width:max-content;min-width:max-content;font-variant-numeric:tabular-nums}
+.huntLog{width:100%;margin-bottom:.45rem;text-align:left;justify-content:flex-start}
+.huntLog img{width:2rem;height:2rem}
+.huntLog b{margin-left:auto;color:#ffe697}
+.huntDisplay{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,36%);align-items:center;gap:1rem}
+.huntDisplay h3{font-size:1.3rem;color:var(--gold);margin:.3rem 0}
+.huntDisplay p{color:var(--soft);margin:.4rem 0}
+.huntDisplay .card{margin:.5rem 0}
+.huntDisplay .btn{width:100%}
+.huntDisplay #tk{border:.18rem solid var(--line)}
+.tabs.mythical{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:.55rem}
+.tabs.mythical button{padding:.2rem;font-size:.92rem}
+#pw.marked::after{content:"";position:absolute;top:0;bottom:0;left:var(--mark);width:23%;border:2px solid white;box-sizing:border-box}
+#cmd.legend{top:13%;padding:.3rem 1rem .5rem;white-space:nowrap}
+#cmd.legend b{font-size:1.55rem}
+/* Tides & Festivals */
+#fairButton,#atlas{left:calc(.6rem + var(--sl));top:calc(4rem + var(--st));width:auto;padding:0 .9rem;color:#ffecbc;background:#103641f5;box-shadow:inset 0 -.2rem #237f87}
+#atlas{left:calc(7.2rem + var(--sl))}
+#fairButton.due:after{content:'';position:absolute;top:.15rem;right:.15rem;background:#ff755d;width:.65rem;height:.65rem;border-radius:50%}
+.fair{display:grid;gap:.65rem}
+.fair nav,.fair .shops,.poses{display:flex;gap:.35rem;flex-wrap:wrap}
+.fair nav{position:sticky;top:0;background:var(--panel);z-index:3;padding-bottom:.35rem}
+.fair nav button,.poses button,.fair select{flex:1;background:#153d4a;color:#b3ded6;padding:.55rem .35rem;min-height:2.85rem;white-space:nowrap;font:inherit}
+.fair button.sel,.poses button:active{color:var(--gold);box-shadow:inset 0 -.22rem var(--gold);background:#1b5763}
+.fair .card>div:not(.post){flex:1}
+.fair p,.fair h3{margin:.2rem 0}
+.fairIcon{background:url(../assets/fair/icons.png) no-repeat;background-size:600%;image-rendering:pixelated;display:inline-block;vertical-align:middle;width:2.8rem;height:2.8rem}
+.fair .banner,.post{background-image:linear-gradient(90deg,#04152dde,transparent),url(../assets/fair/events.png);background-size:100% 400%;image-rendering:pixelated;padding:.8rem 1rem;min-height:6rem;text-shadow:0 2px #031d32}
+.fair h2{margin:0;font-size:1.5rem;color:#fff3ce}
+.fair .post{width:8rem;min-height:3rem}
+.week,.isles{display:grid;grid-template-columns:repeat(7,1fr);gap:.35rem;margin:.5rem 0}
+.week div{display:grid;justify-items:center;gap:.12rem;background:#0a2b39;padding:.25rem}
+.week .next,.fair .mine{box-shadow:inset 0 0 0 2px var(--gold);color:var(--gold)}
+.week .past{opacity:.55}
+.daily{text-align:center}
+.isles{grid-template-columns:repeat(5,1fr)}
+.isles button{height:6.5rem;display:grid;align-content:end;background-size:cover;background-position:center;color:white;text-shadow:0 2px #00151f;padding:.4rem;image-rendering:pixelated}
+.racer{height:4.7rem;image-rendering:pixelated}
+.clue{color:var(--gold);text-decoration:underline;background:none;text-align:left;padding:.35rem 0}
+.cr .cv{background:linear-gradient(#05354c66,#001e34bd),url(../assets/pond_far.png) center/cover;border:2px solid #399594;image-rendering:pixelated;padding:.5rem}
+.cr .lt{display:grid;grid-template-columns:repeat(4,1fr);gap:.25rem}
+.cr .lt button{min-height:2.65rem;padding:.15rem}
+.cr .pk button{box-shadow:inset 0 0 0 1px #23606a;background:linear-gradient(#114451,#082a3c)}
+.cr .pk button.on{box-shadow:inset 0 0 0 2px #ffc358;background:#23616a}
+.cr .pk canvas{max-width:100%;object-fit:contain}
+.festivalFish{background:url(../assets/fair/catch.png) no-repeat;background-size:200%;width:6rem;height:4rem;image-rendering:pixelated;display:inline-block;vertical-align:middle}
+.catch .festivalFish{width:3rem;height:2rem}
+.daily .week{margin:.25rem 0}
+.daily .fairIcon{width:2rem;height:2rem}
+.daily .week div{gap:0;padding:.1rem}
+.daily .btn{margin-top:.35rem}
+.sweet{font-size:1.65rem;line-height:2rem;display:inline-block;vertical-align:middle}
+#hud[data-port=sea] #fairButton{left:calc(6.4rem + var(--sl))}
+#hud[data-port=sea] #atlas{left:calc(13rem + var(--sl))}
+#portrait{background:#246675;width:2.4rem;height:2.4rem;margin-left:-.5rem;border:1px solid #75c6bd;overflow:hidden}
+#faceIcon{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.myProfile{display:grid;grid-template-columns:31% 1fr;gap:.65rem}
+.myLook,.myStats{background:#0b303d;padding:.55rem;display:grid;align-content:center;gap:.35rem}
+.myLook{text-align:center;justify-items:center;background:linear-gradient(#06253344,#062533ee),url(../assets/pond_far.png) center/cover;overflow-wrap:anywhere}
+#myAvatar{height:7.2rem;image-rendering:pixelated}
+#publicTag{font:inherit;letter-spacing:.06rem;color:var(--gold);background:#072530;padding:.4rem}
+.records{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}
+.records div,.bestFish{background:#143f4a;padding:.45rem;color:#b2d5d9}
+.records b{float:right;color:#fff}
+.bestFish{color:var(--gold)}
+.myProfile section{grid-column:1/-1}
+.tankNav{display:flex;align-items:center;gap:.4rem;margin:.4rem 0}
+.tankNav b,#myFriends .card>div{flex:1}
+.tankNav select,.tankNav input{min-width:0;background:#082c35;color:white;font:inherit;padding:.55rem}
+#friendInput{flex:1}
+#myTank{width:100%;display:block;image-rendering:pixelated}
+#myFriends .card{margin:.5rem 0}
+@media(max-height:420px){.myProfile{gap:.3rem}.records div,.bestFish{padding:.26rem}#myAvatar{height:6rem}}
+.myLook{grid-row:1/3}
+.myProfile section{grid-column:2}
+#myAvatar{height:11rem;max-width:100%;object-fit:contain}
+@media(max-height:420px){.myStats,.records{gap:.14rem}.records div,.bestFish{padding:.1rem .35rem}#myAvatar{height:10rem}}
