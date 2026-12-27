@@ -71,7 +71,7 @@ function drawTank(cv, z, aq, bosses, exhibit=false) {
     if(exhibit) {
       const dir=Math.cos(t*.34)>0?1:-1;
       x.save(); x.translate(Math.round(320+200*Math.sin(t*.34)),Math.round(96+9*Math.sin(t*1.6))); x.scale(dir,1);
-      x.drawImage(img['f_'+exhibit],Math.floor(t*7.5)%8*160,0,160,96,-100,-60,200,120); x.restore();
+      x.drawImage(img['f_'+exhibit],Math.floor(t*meta.fish[exhibit].swimFps)%8*160,0,160,96,-100,-60,200,120); x.restore();
     }
     if (!exhibit && !P.length) { x.fillStyle = '#e9fff4'; x.font = '500 18px Mitr,sans-serif'; x.textAlign = 'center'; x.fillText('ตู้นี้ยังว่างอยู่', W / 2, 90); } requestAnimationFrame(step); }; requestAnimationFrame(step);
 }

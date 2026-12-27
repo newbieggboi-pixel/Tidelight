@@ -58,7 +58,7 @@ export function harborScene(t, dt) {
 }
 const [cc, cx_] = mk(); function cell(i, s, a, b) { cc.width = cc.height = s; cx_.drawImage(i, a * s, b * s, s, s, 0, 0, s, s); return cc; }
 const plantY = {}; const gy = (z, x) => { const k = z.id + x; if (!(k in plantY)) { const a = meta[z.id + '_ground']; plantY[k] = Math.max(a[x - 4], a[x], a[x + 4]) + 3; } return plantY[k]; };
-export function fishFrame(f) { const m = meta.fish[f.s.id]; if (f.mode === 'fight') return [2, I(f.t * 11) % m.fight]; if (f.mode === 'bite' || f.mode === 'nib' || f.mode === 'fake') return [1, f.mode === 'nib' ? 1 : 1 + I(f.t * 8) % 2]; return [0, I(f.t * (f.s.move === 'fast' ? 12 : 7.5)) % m.swim]; }
+export function fishFrame(f) { const m = meta.fish[f.s.id]; if (f.mode === 'fight') return [2, I(f.t * (f.s.legend ? m.swimFps+3 : 11)) % m.fight]; if (f.mode === 'bite' || f.mode === 'nib' || f.mode === 'fake') return [1, f.mode === 'nib' ? 1 : 1 + I(f.t * 8) % 2]; return [0, I(f.t * (f.s.move === 'fast' ? 12 : m.swimFps || 7.5)) % m.swim]; }
 function echo() {
   if(!F.tracking || F.boss || !['idle','charge'].includes(F.phase)) return;
   const z=F.z, l=byZone(z.id), power=aim(l.id,F.t);
