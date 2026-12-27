@@ -4,6 +4,10 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), P = path.join(ROOT, 'public'), bad = []; let n = 0; const ok = (c, m) => { n++; if (!c) bad.push(m); }, has = f => fs.existsSync(path.join(P, f)), rd = f => fs.readFileSync(path.join(P, f), 'utf8'), png = f => { const b = fs.readFileSync(path.join(P, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 for (const d of ['js', 'data']) for (const f of fs.readdirSync(path.join(P, d))) { const s = rd(`${d}/${f}`); for (const m of s.matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) ok(fs.existsSync(path.join(P, d, m[1])), `${d}/${f} อ้างไฟล์ที่ไม่มี ${m[1]}`); }
 const D = async f => import(pathToFileURL(path.join(P, 'data', f + '.js'))), [{ FISH, FISH_BY_ID, RARITY }, { ALLZ, ZONE }, { BOSSES }, { RODS, ROD, ROD_QUESTS }, { GEAR, BAITS }, { DECO, DECO_BY, SLOTS }, { RARE }, { EV, SEASONS, WEATHER }, { AV_N, CAST, HAIR2, HAT, ACC, GLASS, TOP, BOT, FULL, BAG }] = await Promise.all(['fish', 'zones', 'bosses', 'rods', 'gear', 'deco', 'merchant', 'events', 'style'].map(D));
+const {keeper}=await D('hunt');
+ok(!FISH_BY_ID[keeper.id] && keeper.rarity==='mythic','guardian must stay outside random pools');
+ok(png('assets/fish/ringkeeper.png').join() === '1280,288','guardian sprite sheet');
+ok(png('assets/hunt-ring.png').join() === '24,24','ring icon');
 const J = f => JSON.parse(rd('assets/' + f)), fj = J('fish/fish.json'), th = J('thumbs.json'), dj = J('deco.json'), rj = J('rods.json'), ic = [...J('icons.json'), ...J('icons2.json'), ...dj.ui.ids];
 for (const k of /const one = '([^']+)'/.exec(rd('js/assets.js'))[1].split(' ')) ok(has(`assets/${k}.png`), 'ไม่มีภาพ ' + k); ok(has('assets/av2.bin'), 'ไม่มี av2.bin');
 for (const f of [...FISH, ...BOSSES]) { const m = fj[f.id], file = `assets/fish/${f.id}.png`; ok(m && has(file), 'ไม่มีภาพปลา ' + f.id); if (!m || !has(file)) continue; const [w, h] = png(file); ok(w >= m.w * Math.max(m.swim, m.bite, m.fight) && h >= m.h * 3, `ขนาดแผ่นภาพไม่ตรง ${f.id} ${w}x${h}`); ok(th[f.id], 'ไม่มีภาพย่อ ' + f.id); }

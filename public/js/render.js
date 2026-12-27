@@ -61,7 +61,9 @@ export function fishFrame(f) { const m = meta.fish[f.s.id]; if (f.mode === 'figh
 function drawFish(f, sx, sy) {
   const m = meta.fish[f.s.id], [r, q] = fishFrame(f), w = m.w * f.sc, h = m.h * f.sc, bx = m.box, ox = (bx[0] + bx[2] / 2) * f.sc, oy = (bx[1] + bx[3] / 2) * f.sc; c.save(); c.translate(I(sx), I(sy)); if (f.dir < 0) c.scale(-1, 1);
   if (f.mode === 'fight') { const F_ = F.fight; if (F_.mode === 'tell' && I(F.t * 16) % 2) c.filter = 'brightness(1.7)'; if (F_.cmd && I(F.t * 12) % 2) c.filter = { stop: 'brightness(1.3) sepia(.9) hue-rotate(-50deg) saturate(4)', hold: 'brightness(1.4) sepia(.6) hue-rotate(150deg) saturate(3)', mash: 'brightness(1.5) saturate(.4)' }[F_.cmd.k]; if (F_.mode === 'frozen') c.filter = 'saturate(.3) brightness(1.4) hue-rotate(20deg)'; c.rotate((F_.mode === 'burst' ? .22 : .1) * Math.sin(F.t * 9)); }
-  c.globalAlpha = Math.max(0, Math.min(1, f.al)) * (f.s.alpha && f.mode !== 'fight' ? f.s.alpha : 1); c.drawImage(img['f_' + f.s.id], q * m.w, r * m.h, m.w, m.h, I(-ox), I(-oy), I(w), I(h)); c.restore();
+  c.globalAlpha = Math.max(0, Math.min(1, f.al)) * (f.s.alpha && f.mode !== 'fight' ? f.s.alpha : 1); c.drawImage(img['f_' + f.s.id], q * m.w, r * m.h, m.w, m.h, I(-ox), I(-oy), I(w), I(h));
+  if(f.mark==='carrier') c.drawImage(img['hunt-ring'],-13,-f.h*.5-10,20,20);
+  c.restore();
 }
 export function fishScene(t, dt) {
   const z = F.z, WW = z.w, { W, H } = V, n = night(), w = dusk(), h = F.hook, under = F.phase !== 'idle' && F.phase !== 'charge' && F.phase !== 'card';
@@ -84,7 +86,7 @@ export function fishScene(t, dt) {
   const tp = tip(), T = F.fight ? F.fight.T : 30;                                    // สายเบ็ด (เส้นเดียวที่ต้องวาดสด เพราะโค้งตามแรงตึง)
   if (F.phase !== 'card') { const x0 = tp.x - X, y0 = tp.y - Y, x1 = h.x - X, y1 = h.y - Y, sag = F.phase === 'fight' ? Math.max(0, 46 - T) * .8 : F.phase === 'wait' ? 10 : 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag; const hot = F.fight ? Math.max(0, 1 - F.fight.hp) : 0; c.fillStyle = F.fight ? `rgb(255,${I(255 - 190 * hot)},${I(245 - 200 * hot)})` : '#f4fff6'; c.globalAlpha = .9; const N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.3 | 0; for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), q = u * u; c.fillRect(I(a * x0 + b * mx + q * x1), I(a * y0 + b * my + q * y1), 1, 1); } c.globalAlpha = 1; }
   if (F.ff && F.fight) drawFish(F.ff, F.ff.x - X, F.ff.y - Y);
-  if (F.phase !== 'card' && F.phase !== 'fight') { const jy = F.bob > 0 ? Math.sin(t * 40) * F.bob * 1.6 : 0; c.drawImage(img.hook, I(h.x - X - 6), I(h.y - Y + jy)); let bi_ = meta.icons.indexOf(S.bait), bs = img.icons; if (bi_ < 0) { bi_ = meta.icons2.indexOf(S.bait); bs = img.icons2; } c.drawImage(bs, bi_ * 28, 0, 28, 28, I(h.x - X - 9), I(h.y - Y + 13 + jy), 17, 17); }
+  if (F.phase !== 'card' && F.phase !== 'fight') { const jy = F.bob > 0 ? Math.sin(t * 40) * F.bob * 1.6 : 0; c.drawImage(img.hook, I(h.x - X - 6), I(h.y - Y + jy)); if(F.ring && !F.boss) c.drawImage(img['hunt-ring'],I(h.x-X-10),I(h.y-Y+11+jy),20,20); else { let bi_ = meta.icons.indexOf(S.bait), bs = img.icons; if (bi_ < 0) { bi_ = meta.icons2.indexOf(S.bait); bs = img.icons2; } c.drawImage(bs, bi_ * 28, 0, 28, 28, I(h.x - X - 9), I(h.y - Y + 13 + jy), 17, 17); } }
   if (S.lamp && F.phase !== 'card' && h.y > -30) c.drawImage(img.lamp, I(h.x - X - 10), I(h.y - Y - 30));
   if (wl > -20 && wl < H + 20) { const fr = I(t * 7) % 8; for (const p of z.pads) if (vis(p - X, wl, 100)) c.drawImage(img.lotuspad, I(p - X - 48), I(wl - 15 + Math.sin(t * 1.1 + p) * 1.2)); for (let x = -((X + 5000) % 128); x < W; x += 128) c.drawImage(img.surface, 0, fr * 14, 128, 14, x, wl - 5, 128, 14); }
   for (const e of F.fx) { const fr = Math.min(7, e.t / .72 * 8 | 0); if (e.t >= 0) c.drawImage(img.splash, fr * 72, 0, 72, 56, I(e.x - X - 36 * e.s), I(wl - 50 * e.s), 72 * e.s, 56 * e.s); }

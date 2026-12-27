@@ -7,9 +7,11 @@ const loadPix = async k => { if (px[k] || img[k]) return; try { px[k] = await re
 const loadJson = async (k, src) => { if (meta[k]) return; const r = await fetch(src + V); if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ: ' + src); meta[k] = await r.json(); };
 const run = async (jobs, step) => { let n = 0; const one = async j => { try { await j(); } catch (e) { await new Promise(r => setTimeout(r, 700)); await j(); } step?.(++n / jobs.length); }; await Promise.all(jobs.map(one)); };
 export async function loadAll(step) {
-  const one = 'sky_day sky_dusk sky_night cloud0 cloud1 cloud2 sun moon surface beam glow weed0 weed1 kelp anemone lotuspad av2 merchant rods rods_big boat0 boat1 boat2 boat3 boat4 boat5 boat6 splash ink bubbles spark bang hook lamp meteor icons icons2 harbor harbor_front harbor_lights sea thumbs mermaid bolt aurora motes eclipse santa hats backs deck charm spots icons3'.split(' ');
+  const one = 'hunt-ring sky_day sky_dusk sky_night cloud0 cloud1 cloud2 sun moon surface beam glow weed0 weed1 kelp anemone lotuspad av2 merchant rods rods_big boat0 boat1 boat2 boat3 boat4 boat5 boat6 splash ink bubbles spark bang hook lamp meteor icons icons2 harbor harbor_front harbor_lights sea thumbs mermaid bolt aurora motes eclipse santa hats backs deck charm spots icons3'.split(' ');
   await run([...one.map(k => () => k === 'av2' ? loadPix(k) : loadImg(k, `assets/${k}.png`)), ...['rods', 'icons', 'icons2', 'thumbs', 'deco'].map(k => () => loadJson(k, `assets/${k}.json`)), () => loadJson('fish', 'assets/fish/fish.json')], step);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 28; for (const s of ['icons', 'icons2']) meta[s].forEach((n, i) => { x.clearRect(0, 0, 28, 28); x.drawImage(img[s], -28 * i, 0); icon[n] = c.toDataURL(); });
+  meta.fish.ringkeeper={w:160,h:96,swim:8,bite:4,fight:6,box:[4,2,144,91]};
+  await loadImg('f_ringkeeper','assets/fish/ringkeeper.png');
   for (const [s, d] of Object.entries(meta.deco)) { const im = img[s === 'ui' ? 'icons3' : s], k = document.createElement('canvas'), y = k.getContext('2d'); k.width = d.w; k.height = d.h; d.ids.forEach((n, i) => { y.clearRect(0, 0, d.w, d.h); y.drawImage(im, -d.w * i, 0); (s === 'ui' ? icon : deco)[(s === 'ui' ? '' : s + ':') + n] = k.toDataURL(); }); }
 }
 export const deco = {};                                  // 'hats:santa' -> ภาพของแต่งสำหรับหน้าต่าง

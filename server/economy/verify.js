@@ -1,5 +1,6 @@
 // Keep replay synchronous. state.js has module-local state, which must be reinitialized
 // for every request and never shared across an await. No user-supplied save is committed.
+import { keeper, bottom } from '../../public/data/hunt.js';
 import * as st from '../../public/js/state.js';
 import { S, T, N } from '../../public/js/state.js';
 import { stock, fightGear, fightRandom, catchBonus } from '../../public/js/rules.js';
@@ -59,7 +60,16 @@ function buy(v,hour,now) {
   return -item.cost;
 }
 function replay(a,db,used) {
-  const c=db.casts[a.ticket], boss=own(BOSS,a.id), f=boss?BOSS[a.id]:FISH_BY_ID[a.id];
+  const raw=db.casts[a.ticket], boss=own(BOSS,a.id), f=boss?BOSS[a.id]:a.id===keeper.id?keeper:FISH_BY_ID[a.id];
+  let c=raw;
+  if(a.hunt || f?.hunt) {
+    check(raw && raw.zone==='pond:'+a.hunt && st.g('line').depth>=bottom && a.s===1 && a.d>=500,'cast');
+    if(a.hunt==='carrier') {
+      check(!S.hunt && f?.id==='coin' && S.baits.dough>0 && st.phase(a.spawnMin)==='day','cast');
+      if(!st.has('nobait')) bait('dough',-1);
+    } else check(a.hunt==='keeper' && f===keeper && S.hunt===1,'cast');
+    c={...raw,zone:'pond'};
+  }
   check(c && f && c.zone===f.zone && c.zone===T.zone && !used.includes(a.ticket),'cast');
   check(!boss || st.bossReady(c.zone),'boss');
   check(Number.isFinite(a.s) && a.s>=.3 && a.s<=2.6 && (!boss || a.s===1));
@@ -147,6 +157,12 @@ function verify(db,input,cursor) {
       case 'land': {
         check(T.on);
         const [f,sec]=replay(a,db,used);
+        if(f.hunt) {
+          S.hunt=2;
+          reward('hunt:ringkeeper',RUBY_FISH.mythic);
+          break;
+        }
+        if(a.hunt==='carrier') S.hunt=1;
         if (f.boss) {
           const r=st.bossEnd(f,true,sec);
           st.gainXp(r.xp*(1+st.mod('xp')/100)*st.mateXp());

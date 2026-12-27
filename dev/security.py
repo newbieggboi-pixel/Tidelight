@@ -133,7 +133,7 @@ def payments(uid,c):
         res=apply(call(c,load(c)['rev'],[]))
         assert res['ok']
     s=res['save']
-    check('paid items once after repeated sync',s['rods'].count('dragon')==1 and s['coins']==r['save']['coins']+1000 and s['baits']['star']==6 and s['ruby']==r['ruby']+10)
+    check('paid items once after repeated sync',s['rods'].count('dragon')==1 and s['coins']==r['save']['coins']+1000 and s['baits']['star']==r['save']['baits'].get('star',0)+6 and s['ruby']==r['ruby']+10)
     check('wallet reconciles',sql("select not exists(select 1 from game.players p where p.rubies<>coalesce((select sum(delta) from game.ruby_ledger l where l.player=p.id),0))")=='t')
 
 def browser_tests(browser,uid,login):

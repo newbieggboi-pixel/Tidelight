@@ -124,3 +124,12 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 #names.ph span:not(:empty){background:#0b2e38d9;padding:.05rem .5rem;text-shadow:none;font-size:.82rem}
 /* Keep the full two-digit countdown inside its own background after Mitr loads. */
 .hb.mr>b{flex:none;width:max-content;min-width:max-content;font-variant-numeric:tabular-nums}
+.huntLog{width:100%;margin-bottom:.45rem;text-align:left;justify-content:flex-start}
+.huntLog img{width:2rem;height:2rem}
+.huntLog b{margin-left:auto;color:#ffe697}
+.huntDisplay{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,36%);align-items:center;gap:1rem}
+.huntDisplay h3{font-size:1.3rem;color:var(--gold);margin:.3rem 0}
+.huntDisplay p{color:var(--soft);margin:.4rem 0}
+.huntDisplay .card{margin:.5rem 0}
+.huntDisplay .btn{width:100%}
+.huntDisplay #tk{border:.18rem solid var(--line)}

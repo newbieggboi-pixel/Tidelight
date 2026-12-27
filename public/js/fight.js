@@ -1,13 +1,29 @@
 // ระบบสู้ปลา: คำนวณล้วน ไม่แตะหน้าจอ จึงนำไปจำลองทดสอบสมดุลได้ (tools/sim.mjs)
+import { seals } from '../data/hunt.js';
 export const LO = 16, HI = 86;                    // แรงตึงต่ำกว่า LO = หย่อน, สูงกว่า HI = สายเริ่มขาด
 const R = (a, b, r) => a + (b - a) * r();
 export function newFight(spec, size, gear, d0, rnd = Math.random) {
   const pas = gear.pas instanceof Set ? gear.pas : new Set(gear.pas ? [gear.pas] : []);
-  return { spec, k: spec.fight, pull: (gear.pullOf ?? spec.fight.pull) * Math.pow(size, .7) * (gear.pull || 1), pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: HI, boss: !!spec.boss, ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
+  return { sealIndex:0, spec, k: spec.fight, pull: (gear.pullOf ?? spec.fight.pull) * Math.pow(size, .7) * (gear.pull || 1), pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: HI, boss: !!spec.boss, ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
 }
 const MUL = { pull: .8, tell: .55, rest: .28, anchor: 1.25, frozen: .3, feint: .1 };
 export function stepFight(f, dt, reel, env = {}) {
-  const k = f.k, g = f.gear; f.age += dt; f.t -= dt; f.ev.length = 0; if (reel && !f.was && !f.ext) f.taps++; f.was = reel; if (f.boss) { const c = command(f, dt, reel); if (c) return f.hp <= 0 ? snap(f) : null; }
+  const k = f.k, g = f.gear; f.age += dt; f.t -= dt; f.ev.length = 0; if (reel && !f.was && !f.ext) f.taps++; f.was = reel; if(f.spec.hunt && f.sealIndex<seals.length) {
+    // Each seal gates the reel, even with a maxed rod. Missing a beat ends this cast only.
+    const gate=[.82,.54,.26][f.sealIndex];
+    if(f.cmd || f.d<=f.d0*gate || f.age>4+f.sealIndex*6) {
+      if(!f.cmd) {
+        const k=seals[f.sealIndex];
+        f.cmd={k,w:1.1,w0:1.1,t:CMD[k].t,bad:0,n:0,need:CMD[k].n||0};
+        f.ev.push('warn');
+      }
+      command(f,dt,reel);
+      if(f.ev.includes('cmdfail')) return 'escape';
+      if(f.ev.includes('cmdok')) f.sealIndex++;
+      return null;
+    }
+  }
+  if (f.boss) { const c = command(f, dt, reel); if (c) return f.hp <= 0 ? snap(f) : null; }
   if (f.t <= 0) {
     if (f.mode === 'pull' || f.mode === 'anchor') { f.mode = 'tell'; f.t = k.tell; f.ev.push('tell'); }
     else if (f.mode === 'tell' && f.boss && f.ph && f.rnd() < (f.spec.fx === 'ink' ? .5 : .32)) { f.mode = 'feint'; f.t = .75; f.ev.push('feint'); }
@@ -30,6 +46,7 @@ export function stepFight(f, dt, reel, env = {}) {
     f.d = Math.max(f.d, f.d0 * .16);
     if (f.sta <= 0) { f.ph++; f.sta = 1; f.hp = Math.min(1, f.hp + .35); f.d = Math.min(f.d0 + 60, f.d + f.d0 * .42); f.mode = 'burst'; f.t = k.burst * 1.25; f.dash = 1; f.ct = 3.5; if (f.ph === 2 && f.spec.hi) f.hi = f.spec.hi; f.ev.push('phase'); }
   }
+  if(f.spec.hunt && f.sealIndex<3) f.d=Math.max(f.d,f.d0*.15);
   if (f.hp <= 0) return snap(f); if (f.slack >= 1) return 'escape'; if (f.d <= 0) return 'land'; return null;
 }
 

@@ -42,3 +42,4 @@ curl -fsS "${GAME_URL}data/config.js" | grep -q "url: 'http://127.0.0.1:8123', g
 python3 -u dev/isolated.py mobile.py
 python3 -u dev/isolated.py security.py
 python3 -u dev/isolated.py smoke.py
+python3 -u dev/isolated.py hunt.py
