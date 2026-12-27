@@ -141,8 +141,11 @@ export function fishScene(t, dt) {
     const man = () => { trim(S.wear, bx + z.seatX - 72, by + z.seatY - 2, na, w); c.drawImage(tinted(figure(dressed(S.av), styledWear(S.wear), pose, I(t * (pose === 1 ? 10 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(bx + z.seatX - 48), I(by + z.seatY - 27)); }; const rf = rodFrame(), R_ = meta.rods, lv = g('rod').i;
     man(); c.save(); if(costume.worn[5]) c.filter='hue-rotate(125deg) brightness(1.25)';
     if (F.phase !== 'card') c.drawImage(img.rods, rf * R_.cell, lv * R_.cell, R_.cell, R_.cell, I(ha.x - X - R_.ox), I(ha.y - Y - R_.oy), R_.cell, R_.cell); c.restore(); c.save();
-    if(costume.worn[4])c.filter='sepia(.8) saturate(2)';
-    c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), I(bx), I(by)); c.restore();
+    if(costume.worn[4]===5)c.filter='sepia(.8) saturate(2)';
+    if(costume.worn[4]===10){
+      const small=z.bw===150;
+      c.drawImage(tinted(img.boat6,210,130,'#0a1440',na,w),I(bx+z.seatX-(small?94:124)),I(by+z.seatY-26),small?170:210,130);
+    }else c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), I(bx), I(by)); c.restore();
   }
   const tp = tip(), T = F.fight ? F.fight.T : 30;                                    // สายเบ็ด (เส้นเดียวที่ต้องวาดสด เพราะโค้งตามแรงตึง)
   if (F.phase !== 'card') { const x0 = tp.x - X, y0 = tp.y - Y, x1 = h.x - X, y1 = h.y - Y, sag = F.phase === 'fight' ? Math.max(0, 46 - T) * .8 : F.phase === 'wait' ? 10 : 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag; const hot = F.fight ? Math.max(0, 1 - F.fight.hp) : 0; c.fillStyle = F.fight ? `rgb(255,${I(255 - 190 * hot)},${I(245 - 200 * hot)})` : '#f4fff6'; c.globalAlpha = .9; const N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.3 | 0; for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), q = u * u; c.fillRect(I(a * x0 + b * mx + q * x1), I(a * y0 + b * my + q * y1), 1, 1); } c.globalAlpha = 1; }
@@ -209,3 +212,4 @@ export function sonar(cv2, t, onRare) {
   }
   x.fillStyle = '#ff7a5c'; const hy = fy(Math.max(0, F.hook.y)), hx = fx(F.hook.x); if (F.phase === 'wait' || F.phase === 'fight') { x.fillRect(hx, 0, 1, hy); x.fillRect(hx - 1, hy, 3, 2); } x.fillStyle = 'rgba(255,240,160,.5)'; x.fillRect(0, fy(S.depth * z.ppm), w, 1);
 }
+

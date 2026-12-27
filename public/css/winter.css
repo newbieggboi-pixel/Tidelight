@@ -1,0 +1,97 @@
+.panel{animation:floatIn .18s ease-out;border:2px solid #207787;box-shadow:0 0 0 3px #032633,0 .6rem 1.6rem #00132288}
+.panel .hd{background:linear-gradient(#0c414f,#062a37);border-bottom:2px solid #177788}
+.hd .x{border:2px solid #258695;background:linear-gradient(#166371,#074354);border-radius:.38rem}
+.panel .btn{transition:transform .12s,filter .16s}
+.panel button:active:not(:disabled){transform:translateY(2px);filter:brightness(1.18)}
+#fairButton{background:linear-gradient(#cc3741,#942633);border:2px solid #ffda83;border-radius:.42rem;box-shadow:inset 0 .16rem #fff5ce,0 .16rem #481527;color:#fff4d9;font-weight:600}
+#fairButton:before{content:'❄ ';color:white}
+#fairButton.due:after{background:#ffe783;animation:twinkle 1s infinite alternate}
+.festive{width:min(100%,69rem);height:min(100%,31rem);position:relative}
+.festive .hd{padding:.2rem .55rem;min-height:2.85rem}
+.festive .hd h2{color:#fff8df;letter-spacing:.03em}
+.festive .hd h2:before{content:'⚓︎ ';color:#ffc759}
+.festive .hd h2:after{content:'✧  ✦  🎀  ✦  ❄  ✦  🎀  ✦  ✧';white-space:pre;color:#ffe38c;margin-left:2rem;font-size:1rem;text-shadow:0 0 .4rem #ffac29;animation:twinkle 2s infinite alternate}
+.festive .gold{color:#fff5df}
+.festive .bd{padding:0 .45rem .35rem}
+.winter{gap:.35rem;position:relative}
+.winter nav{padding:0;gap:0;flex-wrap:nowrap;background:#064554;border-bottom:2px solid #237580}
+.winter nav button{min-height:2.35rem;line-height:1.2;padding:.25rem;color:#d6f3ed;background:transparent;border-right:2px solid #05313e;font-weight:500}
+.winter nav .sel{color:#fff9dd;background:repeating-linear-gradient(135deg,#fff8de 0 .4rem,#cb2933 .4rem .8rem);box-shadow:inset 0 0 0 2px #fac176;position:relative;isolation:isolate}
+.winter nav .sel:before{content:'';position:absolute;inset:0 .42rem;background:linear-gradient(#ea4c47,#b22639);z-index:-1}
+.giftArt{background:url(../assets/fair/keepsakes.webp) no-repeat;background-size:300% 300%;display:inline-block;width:3rem;aspect-ratio:1;vertical-align:middle;image-rendering:pixelated}
+.giftArt.mint{width:1.6rem}
+.winHero{position:relative;overflow:hidden;isolation:isolate;border-radius:.4rem;box-shadow:inset 0 0 0 2px #1d687d}
+.nightPier,.weekHead{background:linear-gradient(105deg,#00142b65,transparent 65%),url(../assets/fair/winter.webp) center/100% 100% no-repeat}
+.snowfall,.snowfall:after{pointer-events:none;position:absolute;inset:0;z-index:1;background:radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/3.3rem 4rem,radial-gradient(circle,#ddfcff 1px,transparent 1.5px) 1rem 1rem/5.2rem 6rem;opacity:.76;animation:drift 10s linear infinite}
+.snowfall:after{content:'';inset:-20%;transform:scale(.7);animation-duration:15s}
+.tab4{height:100%;min-height:20.2rem;grid-template-rows:auto minmax(0,1fr) 4.3rem}
+.drawDeck,.drawFooter{display:grid;gap:.4rem;min-height:0}
+.drawDeck{grid-template-columns:3fr 1fr}
+.nightPier{text-align:left;padding:1.25rem 0 0 8%;image-rendering:pixelated}
+.nightPier h2,.watch h2,.weekHead h2{font-size:2.12rem;color:#fff2c5;line-height:1.26;text-shadow:0 .19rem #552438,0 0 .5rem #05142f}
+.nightPier>b{display:inline-block;margin:.4rem 0 0 2rem;padding:.1rem 1.2rem;background:#b92036;border:2px solid #ffb55f;color:#ffefce;font-size:1.17rem;font-weight:600;box-shadow:0 3px #590f27;transform:rotate(-3deg)}
+#captain{position:absolute;height:57%;bottom:4%;left:61%;image-rendering:pixelated;animation:breathe 2s ease-in-out infinite;transform-origin:bottom}
+.nightPier .btn{position:absolute;bottom:.35rem;right:.45rem;font-size:.82rem;min-height:2rem;background:#072235da;box-shadow:inset 0 0 0 1px #62bfca}
+.prizes{display:grid;grid-template:repeat(4,minmax(0,1fr))/1fr 1fr;gap:.25rem;min-height:0}
+.prizes .loot,.timeLoot section,.results button,.daily .week div{background:linear-gradient(#0c5060,#043242);border:2px solid #157482;border-radius:.45rem;color:#fff7dc}
+.prizes .loot{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;font-size:.8rem;line-height:1.1;padding:0;min-height:0}
+.loot .giftArt{height:calc(100% - .97rem);width:auto;max-height:4rem}
+.loot em{position:absolute;right:.18rem;top:.1rem;color:#74ffd3}
+.loot.rare,.timeLoot .lit,.daily .week .next{border-color:#ffe998;background:linear-gradient(#195d66,#093644);box-shadow:inset 0 0 .6rem #ffc94285,0 0 .4rem #ffc942a6;color:#ffdf81}
+.drawFooter{grid-template-columns:1fr 1fr 1.25fr}
+.drawFooter .btn,.daily>.btn,.timeLoot .lit .btn{background:linear-gradient(#ed4844,#b51e31);border:2px solid #ffac68;color:#fff3ce;border-radius:.64rem;box-shadow:inset 0 .18rem #fff9ed,inset 0 -.3rem #771530;text-shadow:0 2px #6b1921;clip-path:none}
+.drawFooter .btn{display:grid;align-content:center;line-height:1.15;position:relative}
+.drawFooter .btn:before,.drawFooter .btn:after{content:'❄';position:absolute;left:.6rem;top:25%;font-size:1.2rem}
+.drawFooter .btn:after{left:auto;right:.6rem}
+.drawFooter .btn:nth-child(2){background:linear-gradient(#149776,#006455);border-color:#6de5b8;box-shadow:inset 0 .18rem #fff9ed,inset 0 -.3rem #004332;text-shadow:0 2px #04473e}
+.drawFooter .btn b{font-size:1.5rem}
+.drawFooter .btn:disabled{filter:saturate(.66) brightness(.86)}
+.drawFooter .pity{background:#032934;color:#fff6d9;font-size:.83rem;border-left:2px solid #278b96}
+.pity b{font-size:1rem;color:#ffdf91}
+.pity div{display:flex;gap:2%;justify-content:center;padding:.22rem}
+.pity i{background:#125461;border:1px solid #3f9ea5;width:7.5%;height:.7rem;border-radius:.18rem}
+.pity i.lit{background:repeating-linear-gradient(120deg,#fff 0 .28rem,#ed3743 .28rem .55rem)}
+.winOverlay{position:absolute;inset:0;background:#022534f7;z-index:6;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.7rem;animation:floatIn .24s ease-out}
+.results{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
+.results:has(>:only-child){grid-template-columns:1fr}
+.results button{display:grid;justify-items:center;padding:.4rem;width:8.7rem;animation:floatIn .36s backwards var(--delay)}
+.results b{font-size:.83rem;color:#ffe098}
+.itemCard .giftArt,.results button:only-child .giftArt{width:7rem}
+.itemCard h3,.winOverlay h3{color:#ffdc7a;font-size:1.4rem}
+.sled{width:7rem;image-rendering:pixelated}
+.winter .weekHead{padding:.7rem;background-position:center 44%;background-size:cover}
+.weekHead h2{font-size:1.65rem}
+.daily .week div{padding:.26rem;line-height:1.15}
+.daily .week .mint,.daily .week .ic{width:1.9rem;height:1.9rem}
+.daily .week .past:after{content:'✓';position:absolute;top:.2rem;right:.28rem;color:#74ffd3}
+.daily .week .past{position:relative;opacity:.8}
+.daily .btn:disabled{filter:grayscale(.8)}
+.winter .watch{padding:.7rem 1.3rem;background:linear-gradient(90deg,#021936dd 8%,#02193655 60%,#02193688),url(../assets/xmas_far.png) center 45%/cover}
+.watch img{position:absolute;right:11%;height:94%;bottom:5%;image-rendering:pixelated;animation:sail 3s ease-in-out infinite}
+.watch progress{display:block;width:43%;accent-color:#ffcc61}
+.timeLoot{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
+.timeLoot section{padding:.45rem .2rem;display:grid;gap:.08rem;place-items:center}
+.timeLoot .mint,.timeLoot .sled{height:3.4rem;width:auto}
+.timeLoot .btn{padding:.2rem .6rem}
+.winter .banner h2{font-size:1.7rem}
+.winter .card{box-shadow:inset 0 0 0 1px #176473}
+.winter .racer{animation:breathe 2.4s ease-in-out infinite;transform-origin:bottom}
+.acc .al{padding:.8rem;align-self:stretch;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#02172ed6 10%,#02172e60 70%,transparent),url(../assets/fair/winter.webp) left bottom/auto 100%;border:2px solid #217584;border-radius:.5rem}
+.acc .al h3{color:#fff2bf;text-shadow:0 2px #06232c}
+.acc .al:before{content:'❄  TIDELIGHT  ❄';color:#ffdc8d;font-weight:600;letter-spacing:.14em}
+.acc .al:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#fff 1px,transparent 1.3px) 0 0/4.1rem 4rem;opacity:.6;animation:drift 11s linear infinite}
+.acc .acf .tabs .on{color:#fff0c8;background:#ae2232;box-shadow:inset 0 -.2rem #ffb56f}
+.specs{display:flex;gap:.25rem;flex-wrap:wrap;margin:.35rem 0}
+.specs>*{padding:.2rem .42rem;border:1px solid #2a7a85;background:#002938;border-radius:.28rem;font-size:.89rem;color:#8af6ec}
+.specs span{color:#ffe298}
+.tab1 .shops .btn{flex:1;min-height:3rem;border:1px solid #218599}
+.tab1 .shops .btn:not(:disabled){background:linear-gradient(#f7bc52,#e48935);color:#44210b}
+.tab1 .shops .btn:disabled{color:#97c8ca;background:linear-gradient(#114453,#093140)}
+.tab1 .banner{min-height:7rem;display:flex;flex-direction:column;justify-content:center}
+.tab1 .banner #reset{color:#ffdd88}
+@keyframes drift{to{background-position:3.3rem 12rem,1rem 13rem}}
+@keyframes floatIn{from{opacity:.2;transform:translateY(.55rem)}}
+@keyframes breathe{50%{transform:scaleY(1.035)}}
+@keyframes sail{50%{transform:translate(.45rem,-.25rem) rotate(-2deg)}}
+@keyframes twinkle{to{opacity:.58}}
+@media(prefers-reduced-motion:reduce){.panel,.panel *,#fairButton:after,.snowfall:after,.acc .al:after,.festive .hd h2:after{animation:none!important;transition:none!important}}
