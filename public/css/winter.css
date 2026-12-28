@@ -33,10 +33,9 @@
 .nightPier h2{top:5%;font-size:min(5.4cqw,16cqh);z-index:1;pointer-events:none}
 .nightPier>b{top:24%;left:12%;width:31%;padding:.12em 0;background:linear-gradient(#ca2537,#8a122b);border:2px solid #ffbc60;color:#ffefce;font-size:min(2.45cqw,7.5cqh);font-weight:600;box-shadow:0 2px #590f27}
 .nightPier .featuredPole,.nightPier .featuredBoat{position:absolute;padding:0;background:none}
-.featuredPole{left:25%;top:5%;width:47%;height:89%}
+.featuredPole{left:19%;top:5%;width:47%;height:89%}
+.featuredPole canvas{object-fit:contain;image-rendering:pixelated}
 .featuredPole canvas,.featuredBoat img{display:block;width:100%;height:100%}
-.featuredPole:before{content:'';position:absolute;top:7%;right:4.8%;height:16%;background:#ffda7d;width:1px}
-.featuredPole img{position:absolute;right:-.1%;top:22%;width:10%;transform-origin:center -100%;animation:pendant 3s infinite alternate ease-in-out}
 .featuredBoat{right:7%;bottom:24%;width:16%;aspect-ratio:1;animation:sail 3s infinite ease-in-out}
 .prizeSprite{background:none;object-fit:contain}
 .loot .prizeSprite{aspect-ratio:1}

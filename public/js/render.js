@@ -1,5 +1,6 @@
 import {holidayBoat} from './holidayBoat.js';
-import {sprite,winterRod} from './winterArt.js';
+import {eventRod} from './eventRods.js';
+import {sprite} from './winterArt.js';
 import {variants} from '../data/giants.js';
 import {harbor} from './ports.js';
 import {CAST} from '../data/style.js';
@@ -48,7 +49,7 @@ export const names = [];
 function mates(t, z, X, Y, bob, na, w, layer) {
   if (!layer) names.length = 0; let k = 0; for (const p of live()) {
     if (p.z !== z.id) continue; const px = z.w - 10 - k * I(z.bw * .62), by = z.boatY + Math.round(Math.sin(t * 1.3 + k + 1) * 1.6) - Y - k * 4, mx = v => px - v - X, R_ = meta.rods, fight = p.p === 'fight', rf = p.p === 'charge' ? 1 : fight ? 4 : 0, fm = R_.frames[rf], hx = z.seatX + 14, hy = z.seatY + 41, out = ['wait', 'fight', 'fly', 'back'].includes(p.p); k++;
-    if (!layer) { if (by < V.H && by > -230 && px - X > -20 && px - z.bw - 60 - X < V.W) { c.save(); c.translate(I(px - X), I(by)); c.scale(-1, 1); trim(p.w, z.seatX - 72, z.seatY - 2, na, w); c.drawImage(tinted(figure(p.k, p.w, fight ? 1 : p.p === 'card' ? 3 : 0, I(t * (fight ? 9 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(z.seatX - 48), z.seatY - 27); if(p.p!=='card'&&ROD[p.r].item)winterRod(c,ROD[p.r].item,hx,hy,hx+fm[1],hy+fm[2],t);
+    if (!layer) { if (by < V.H && by > -230 && px - X > -20 && px - z.bw - 60 - X < V.W) { c.save(); c.translate(I(px - X), I(by)); c.scale(-1, 1); trim(p.w, z.seatX - 72, z.seatY - 2, na, w); c.drawImage(tinted(figure(p.k, p.w, fight ? 1 : p.p === 'card' ? 3 : 0, I(t * (fight ? 9 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(z.seatX - 48), z.seatY - 27); if(p.p!=='card'&&ROD[p.r].item)c.drawImage(eventRod(img.rods,R_,ROD[p.r].item,rf),hx-R_.ox,hy-R_.oy);
     else if (p.p !== 'card') c.drawImage(img.rods, rf * R_.cell, ROD[p.r].i * R_.cell, R_.cell, R_.cell, hx - R_.ox, hy - R_.oy, R_.cell, R_.cell); const bi = img[z.boat]; c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), 0, 0); c.restore(); } names.push({ p, x: mx(z.seatX), y: by + z.seatY - 14 }); }
     else if (out) { const x0 = mx(hx + fm[1]), y0 = by + hy + fm[2], x1 = mx(p.hx), y1 = p.hy - Y, N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; c.fillStyle = '#d6f3ea'; c.globalAlpha = .55; for (let i = 0; i <= N; i += 1) { const u = i / N; c.fillRect(I(x0 + (x1 - x0) * u), I(y0 + (y1 - y0) * u + Math.sin(u * 3.14) * (fight ? 0 : 8)), 1, 1); } c.globalAlpha = 1; if (fight && p.f) { const im = img['f_' + p.f.id]; if (!im) loadPeer(p.f.id); else { const m = meta.fish[p.f.id], b = m.box, sc = Math.min(1.2, Math.max(.8, Math.sqrt(p.s))); c.save(); c.translate(I(x1), I(y1)); c.globalAlpha = .9; c.drawImage(im, (I(t * 11) % m.fight) * m.w, 2 * m.h, m.w, m.h, I(-(b[0] + b[2]) * sc), I(-(b[1] + b[3] / 2) * sc), I(m.w * sc), I(m.h * sc)); c.restore(); } } else c.drawImage(img.hook, I(x1 - 6), I(y1)); }
   }
@@ -206,11 +207,9 @@ export function fishScene(t, dt) {
     man();
     if(festive)c.restore();
     if(F.phase!=='card'){
-      const skin=g('rod').item;
-      if(skin){
-        const end=tip();
-        winterRod(c,skin,I(ha.x-X),I(ha.y-Y),I(end.x-X),I(end.y-Y),t);
-      }else c.drawImage(img.rods, rf * R_.cell, lv * R_.cell, R_.cell, R_.cell, I(ha.x - X - R_.ox), I(ha.y - Y - R_.oy), R_.cell, R_.cell);
+      const item=g('rod').item;
+      if(item)c.drawImage(eventRod(img.rods,R_,item,rf),I(ha.x-X-R_.ox),I(ha.y-Y-R_.oy));
+      else c.drawImage(img.rods, rf * R_.cell, lv * R_.cell, R_.cell, R_.cell, I(ha.x - X - R_.ox), I(ha.y - Y - R_.oy), R_.cell, R_.cell);
     }
     c.restore();
     c.save();

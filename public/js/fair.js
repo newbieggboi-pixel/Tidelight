@@ -175,7 +175,7 @@ function boutique(){
  const status=left?`โอกาสชิ้นละ ${Number((100/left).toFixed(2))}%`:'สะสมครบแล้ว';
  const info=selected? `<div class="itemCard">${[1,2,3].includes(selected)?'<canvas id="tryOn" aria-label="ชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"></canvas>':''}${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
  reveal?`${flake}<h3>✦ ของขวัญที่ได้รับ ✦</h3><div class="results">${reveal.map((r,i)=>`<button data-f="item" data-v="${r.id}" style="--delay:${i*55}ms">${prizeIcon(r.id)}${prizeNames[r.id-1]}${limited[r.id]?'<b>LIMITED</b>':''}</button>`).join('')}</div>`:'';
- return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><button class="featuredPole" data-f="item" data-v="8" aria-label="เบ็ดคริสมาส"><canvas id="poleArt"></canvas><img alt="" src="${prizeURL(7)}"></button>
+ return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><button class="featuredPole" data-f="item" data-v="8" aria-label="เบ็ดคริสมาส"><canvas id="poleArt"></canvas></button>
  <button class="featuredBoat" data-f="item" data-v="5" aria-label="เรืออำพัน"><img alt="" src="${prizeURL(5)}"></button>
  <button class="model" data-f="item" data-v="1" aria-label="ดูชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"><canvas id="captain"></canvas></button>
  ${data.recent?.length?btn('ผลล่าสุด','recent'):''}</div><div class="prizes">${tiles}</div></div>
@@ -203,9 +203,9 @@ function show(i){
  panel.querySelector('.gold').innerHTML=data?candy+data.candy+'　'+U.ic('ruby')+data.ruby:'';
  if($('captain')){
   const preview=dressed(cleanAv(S.av),showcase);
-  const pole=$('poleArt');pole.width=236;pole.height=147;
+  const pole=$('poleArt');pole.width=236;pole.height=132;
   const pen=pole.getContext('2d');
-  pen.imageSmoothingQuality='high';
+  pen.imageSmoothingEnabled=false;
   pen.drawImage(sprite(8),0,0,pole.width,pole.height);
   preview[12]=preview[14]=preview[15]=0; // Keep bags and accessories off the display model.
   for(const cv of [$('captain'),$('tryOn')])if(cv)one(preview,cv,4,styledWear({},showcase));
