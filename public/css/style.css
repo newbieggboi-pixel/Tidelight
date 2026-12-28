@@ -209,3 +209,8 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .simr{display:grid;grid-template-columns:3.6rem 2.75rem 1fr 2.75rem;gap:.4rem;align-items:center;margin-bottom:.35rem}.simr button{background:var(--line);min-height:2.75rem;font-size:1.4rem;padding:0}.simr b{background:var(--ink);text-align:center;font-weight:500;padding:.2rem .3rem;line-height:1.25;min-height:2.75rem}.simh{display:flex;justify-content:space-between;align-items:center;gap:.6rem}.simh .btn{flex:none}.siml b{color:#ffc2b0;font-weight:500}.siml b.y{color:#a8f08a}
 
 .bug{display:grid;gap:.4rem;max-width:36rem;margin:0 auto}.bug textarea{font:inherit;color:#fff;background:var(--ink);border:0;padding:.7rem;width:100%;resize:none;user-select:text;-webkit-user-select:text}.bug p{margin:0;color:var(--soft);font-size:.92rem;overflow-wrap:anywhere}.bug p.bad{color:#ffc2b0}.bugc{margin-bottom:.5rem}.bugc .bt{color:#fff;font-size:1.05rem;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Head thumbnails share the panel header's hd class. Reserve the label row. */
+.cr .pk.hd button{height:auto;min-height:6.35rem;grid-template-rows:4.55rem auto;row-gap:.7rem;align-items:end}
+.cr .pk.hd canvas{height:4.55rem;width:auto;max-width:100%;object-fit:contain}
+.cr .pk.hd span{line-height:1.2;white-space:normal}

@@ -1,4 +1,4 @@
-"""Render original avatar layers in isolation. Optional output directory for visual inspection."""
+"""Render fitted avatar layers in isolation. Optional output directory for visual inspection."""
 import os, base64, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -19,7 +19,10 @@ with sync_playwright() as pw:
     data=p.evaluate("""async()=>{
  const A=await import('/js/assets.js'),V=await import('/js/avatar.js'),D=await import('/data/style.js');
  await A.loadAll();
+ const C=await import('/js/collection.js'),B=await import('/js/holidayBoat.js'),Z=await import('/data/zones.js');
  const results={};
+ // Old brim rows are relative to crown 10. The new crown starts two rows lower.
+ const headOffset=2;
  const list=(n,cb)=>Array.from({length:n},(_,i)=>cb(i));
  const look={3:5,4:3,5:8,7:0,12:0};
  function render(mods={},w={hat:'straw'},pose=4,f=0){
@@ -57,7 +60,7 @@ with sync_playwright() as pw:
    for(const pose of [0,1,2,3,4,5,7]){
      const base=pixels({13:1},{},pose);
      const hat=pixels({13:style},{},pose);
-     const start=(row+6)*96+45;
+     const start=(row+6+headOffset)*96+45;
      for(let y=0;y<3;y++)for(let i=start+96*y;i<start+96*y+5;i++)
        check(hat[i]===base[i],'inner brim',style,pose,i%96,i/96|0);
    }
@@ -75,7 +78,7 @@ with sync_playwright() as pw:
    const bare=pixels({4:shade,13:1});
    const dressed=pixels({4:shade,6:shade,13:2});
    for(let row=31;row<=33;row++)for(let x=21;x<=25;x++){
-     const i=(row+6)*96+24+x;
+     const i=(row+6+headOffset)*96+24+x;
      check(bare[i]===dressed[i],"dyed hair below brim",shade,row,x);
    }
  }
@@ -85,12 +88,41 @@ with sync_playwright() as pw:
    const a=pixels({...mods,0:sk,6:tint,10:tint,12:frames%9},{hat:'straw'},pose,f);
    if(pose===6) continue;
    const end=mods[5]===8||mods[5]===10?54:52;
-   for(let y=49;y<=end;y++)for(let x=31;x<=32;x++){
+   for(let y=49+headOffset;y<=end;y++)for(let x=31;x<=32;x++){
      const loc=(6+V.bob(pose,f)+y)*96+16+x;
      const rgb=Array.from(new Uint8Array(a.buffer,loc*4,3),v=>v.toString(16).padStart(2,'0')).join('');
-     check(rgb===D.SKIN[sk].c[y===49?1:2].toLowerCase(),'collar',mods,pose,f,y,x);
+     check(rgb===D.SKIN[sk].c[y===49+headOffset?1:2].toLowerCase(),'collar',mods,pose,f,y,x);
    }
  }
+ const winter=[];
+ for(const worn of [[1],[1,2],[1,2,3,4],[0,0,3,4]]){
+   const outfit=C.styledWear({hat:'straw'},worn);
+   for(const hat of [1,6])for(const pose of [0,1,2,3,4,5,6,7]){
+     const av=C.dressed(Object.freeze(Object.assign([...D.AV0],{13:hat})),worn);
+     winter.push([av,outfit,pose,1]);
+     for(let f=0;f<(pose>4?8:4);f++){
+       const body=pixels(av,outfit,pose,f);
+       frames++;
+       if(pose===6)continue;
+       for(const y of [51,52]){
+         const loc=(6+V.bob(pose,f)+y)*96+47;
+         const rgb=Array.from(new Uint8Array(body.buffer,loc*4,3),v=>v.toString(16).padStart(2,'0')).join('');
+         check(rgb===D.SKIN[av[0]].c[y===51?1:2].toLowerCase(),'winter collar',hat,pose,f,y);
+       }
+     }
+   }
+ }
+ for(let slot=0;slot<D.AV_N.length;slot++)for(let id=0;id<D.AV_N[slot];id++){
+   const av={ [slot]:id };if(slot===10)av[9]=1;
+   for(let pose=0;pose<8;pose++)check(pixels(av,{},pose).some(Boolean),'empty',slot,id,pose);
+ }
+ for(const z of Z.ZONES)for(const skin of [5,10]){
+   const hull=B.holidayBoat(skin,z.bw,z.seatX),ctx=hull.getContext('2d');
+   check(hull.width===z.bw,'beam',z.id,skin);
+   check(!ctx.getImageData(z.seatX-17,0,34,48).data.some((v,i)=>i%4===3&&v),'face obstructed',z.id,skin);
+   check(ctx.getImageData(z.seatX,66,1,1).data[3]>0,'missing deck',z.id,skin);
+ }
+ sheet('winter',winter,8,2);
  console.log('QA',frames,'frames',errors.length,'errors',JSON.stringify(errors.slice(0,15)));
  if(errors.length)throw Error(JSON.stringify(errors.slice(0,10)));
  sheet('raincoat',[[{}],[{13:3,3:9,5:10}],[{13:4,3:16,5:1}],[{13:5,3:2,5:0}]],4,5)

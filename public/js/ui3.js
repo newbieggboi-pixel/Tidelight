@@ -29,8 +29,13 @@ export function lookDraw() {
     if (i === 3) { l[13] = 1; l[14] = 0; }
     if (i === 1) l[15] = 0;
     if (i === 13) l[14] = 0;
+    // Preview the candidate slot over the other equipped layers.
+    const slots=plain?[]:costume.worn.slice();
+    if(i===13)slots[2]=0;
+    if(i===14||i===13||i===3)slots[3]=0;
+    if(i===3){slots[1]=0;slots[2]=0}
     const wear = {hat:S.wear.hat};
-    if (e.closest('.pk').classList.contains('hd')) return headOnly(l, e, wear);
+    if (e.closest('.pk').classList.contains('hd')) return headOnly(dressed(l,slots),e,styledWear(wear,slots));
     if (i !== 12) l[12] = 0;
     one(l, e, 4, wear, { 5: 'top', 7: 'bot', 9: 'full', 11: 'foot', 12: 'bag' }[i]);
   });

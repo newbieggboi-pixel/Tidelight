@@ -143,7 +143,7 @@ export async function refreshItems(){
 }
 const prizeNames=['ชุดกัปตัน','ผมม่วง','หมวกซานต้า','กิ๊บไข่มุก','เรืออำพัน','เบ็ดแสงเหนือ','เกล็ดหิมะ','เบ็ดคริสมาส'];
 const flake='<span class="snowfall" aria-hidden="true"></span>';
-export const prizeIcon=id=>id===10?'<img class="sled" src="assets/boat6.png" alt="">':id===9?icon(25):
+export const prizeIcon=id=>id===10?`<img class="sled" src="${prizeURL(10)}" alt="เลื่อนซานต้า">`:id===9?icon(25):
  `<img class="giftArt prizeSprite" alt="" src="${prizeURL(id)}">`;
 const candy='<i class="giftArt mint" style="background-position:100% 100%"></i>';
 const milestones=[15,30,60,120,180],bonus=[2,3,5,10];
@@ -152,7 +152,7 @@ function online(){
  const minutes=Math.floor((data.seconds||0)/60);
  return `<div class="winHero watch">${flake}<h2>เลื่อนส่งดาว</h2>
  <b>ออนไลน์สะสม ${minutes} / 180 นาที</b><progress value="${data.seconds}" max="10800"></progress>
- <small>สะสมข้ามวันได้ · อัปเดตทุก 30 วินาที</small><img alt="เลื่อนซานต้า" src="assets/boat6.png"></div>
+ <small>สะสมข้ามวันได้ · อัปเดตทุก 30 วินาที</small><img alt="เลื่อนซานต้า" src="${prizeURL(10)}"></div>
  <div class="timeLoot">${milestones.map((m,i)=>{
  const got=data.stamps.includes('winter:'+m),sled=i===4;
  return `<section class="${m<=minutes&&!got?'lit':''}"><b>${m} นาที</b>${sled?prizeIcon(10):candy}<strong>${sled?'เลื่อนซานต้า':bonus[i]+' แคนดี้'}</strong>

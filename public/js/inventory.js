@@ -1,6 +1,6 @@
 import { S,kg,fmtKg } from './state.js';
 import * as U from './ui.js';
-import { prizeIcon,festivalSnapshot,refreshItems } from './fair.js?v=33';
+import { prizeIcon,festivalSnapshot,refreshItems } from './fair.js?v=35';
 import { goods } from '../data/fair.js';
 import { limited,label } from '../data/giants.js';
 import { BAITS,GEAR } from '../data/gear.js';

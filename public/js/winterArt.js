@@ -1,14 +1,16 @@
+import {holidayBoat} from './holidayBoat.js';
 // One set of cutouts for the prize grid, pier, avatar, and fishing renderer.
 // Atlas bounds exclude padding. The rod grip and line stay on the game's hand/tip.
 import { img } from './assets.js';
 const rects={
  1:[61,57,414,400],2:[560,78,415,336],3:[1045,83,451,325],
- 4:[2,130,124,124],5:[39,563,450,406],6:[258,130,124,124],
+ 4:[2,130,124,124],6:[258,130,124,124],
  7:[1144,600,270,301],8:[538,555,463,436],
- back1:[60,29,602,648],back2:[799,76,575,510],back3:[1476,96,662,487]
+ back3:[1476,96,662,487]
 };
 const cache=new Map(),icons=new Map();
 export function sprite(id){
+ if(id===5||id===10)return holidayBoat(id,180,104);
  if(cache.has(id))return cache.get(id);
  const [x,y,w,h]=rects[id],cv=document.createElement('canvas');
  cv.width=w;cv.height=h;
@@ -37,7 +39,10 @@ export function winterRod(c,id,x,y,tx,ty,time){
  const [gx,gy,ex,ey]=id===8?[68,369,442,23]:[18,105,114,11];
  const scale=Math.hypot(dx,dy)/Math.hypot(ex-gx,ey-gy);
  c.save();c.translate(x,y);
- c.rotate(Math.atan2(dy,dx)-Math.atan2(ey-gy,ex-gx));
+ // Narrow only across the pole so its grip and line tip stay fixed.
+ c.rotate(Math.atan2(dy,dx));
+ c.scale(1,id===8 ? .63 : .85);
+ c.rotate(-Math.atan2(ey-gy,ex-gx));
  c.scale(scale,scale);c.drawImage(sprite(id),-gx,-gy);c.restore();
  if(id===8){
   const sway=Math.round(Math.sin(time*2)*2);

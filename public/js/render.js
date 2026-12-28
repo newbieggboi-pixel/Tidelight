@@ -1,3 +1,4 @@
+import {holidayBoat} from './holidayBoat.js';
 import {sprite,winterRod} from './winterArt.js';
 import {variants} from '../data/giants.js';
 import {harbor} from './ports.js';
@@ -89,9 +90,10 @@ export function harborScene(t, dt) {
   }
   if(village) all.push({ y: 330, f: () => c.drawImage(tinted(seasonal(img.harbor_front, HW, HH), HW, HH, '#0c1440', n * .6, w), -ox, oy) });      // ร้านแถวหน้าบังคนที่ถนนแถวหลัง
   const b = I(Math.sin(t * 1.3) * 1.5), bz = S.zones.length - 1, bi = img['boat' + bz], zz = ZONES[bz], by = 468 - bi.height, bx = reef ? 385-bi.width : 618; all.push({ y: 399, f: () => {
-    if(costume.worn[4]===5){
-      const width=Math.min(180,bi.width);
-      c.drawImage(sprite(5),bx-ox+Math.round((bi.width-width)/2),oy+468+b-Math.round(width*.88),width,Math.round(width*.88));
+    const skin=costume.worn[4];
+    if(skin===5||skin===10){
+      const hull=holidayBoat(skin,bi.width,zz.seatX);
+      c.drawImage(tinted(hull,hull.width,hull.height,'#0a1440',n*.5,w),bx-ox,oy+468+b-hull.height);
       return;
     }
     trim(S.wear, bx + zz.seatX - 72 - ox, oy + by + b + zz.seatY - 2, n * .5, w); c.drawImage(tinted(bi, bi.width, bi.height, '#0c1440', n * .5, w), bx - ox, oy + by + b); } });
@@ -177,13 +179,7 @@ function drawFish(f, sx, sy) {
 }
 export function fishScene(t, dt) {
   const z = F.z, WW = z.w, { W, H } = V, n = night(), w = dusk(), under = F.phase !== 'idle' && F.phase !== 'charge' && F.phase !== 'card';
-  // The amber deck sits higher. Offset the hand, rod and visible line together,
-  // keeping the simulated cast and the hook position independent of skins.
-  const amber=costume.worn[4]===5,deckLift=amber?15:0;
-  const aw=Math.min(z.bw,166),ah=I(aw*.78),seat=I(aw*.81);
-  const deckShift=amber?seat-z.seatX:0;
-  const follow=!under?1:F.phase==='fly'?Math.max(0,F.pole*2):0;
-  const h=amber&&follow?{x:F.hook.x+deckShift*follow,y:F.hook.y-deckLift*follow}:F.hook;
+  const h=F.hook;
   const titan=F.suitor?.s.hunt?F.suitor:null;
   const fy = under ? Math.max(0, F.ff && F.fight ? F.ff.y + (F.ff.s.hunt ? 0 : F.fight.boss ? 62 : 30) : titan ? titan.y*.5+h.y*.5 : h.y) : Math.min(120, S.depth * z.ppm * .3), tx = Math.max(0, Math.min(WW - W, under ? (F.ff && F.fight ? F.ff.x : titan ? h.x-titan.dir*titan.w*.38 : h.x) - W * (F.ff && F.fight ? .46 : .52) : 0)), ty = Math.max(-H * .62, Math.min(under ? 1e5 : z.boatY + z.seatY - 52, z.h - 2 - H, fy - H * (under ? .5 + .2 * Math.max(0, 1 - fy / 190) : .62))); const e = 1 - Math.exp(-dt * 3.2); V.cx += (tx - V.cx) * e; V.cy += (ty - V.cy) * e; const sh = F.shake > 0 ? (Math.random() - .5) * 6 * F.shake : 0, X = I(V.cx + sh), Y = I(V.cy), wl = -Y, rough = { storm: 3, rain: 1.5 }[weatherId(z.id)] || 1; F.vy = Y; F.rough = Math.max(rough, z.wave && rough > 1 ? 4 : rough);
   if (wl > 0) { sky(wl - 230 < 0 ? wl - 230 : 0, Math.max(230, wl), X, dt); const far = tinted(seasonal(img[z.id + '_far'], 760, 130), 760, 130, '#0a1440', n * .62, w); c.drawImage(far, -I((760 - W) * X / Math.max(1, WW - W)), wl - 128); if (z.npc) { const nx = z.npc - X, [ni, nw, nh, ny] = z.npcImg; if (nx > -60 && nx < W + 60) c.drawImage(img[ni], (I(t * 3) % 4) * nw, 0, nw, nh, I(nx - nw / 2), wl - ny, nw, nh); } air(t, dt, wl, z.id); }
@@ -199,12 +195,15 @@ export function fishScene(t, dt) {
   mates(t, z, X, Y, ha.b, na, w, 0); mates(t, z, X, Y, ha.b, na, w, 1);
   if (by < H && by > -200) {
     const man = () => { trim(S.wear, bx + z.seatX - 72, by + z.seatY - 2, na, w); c.drawImage(tinted(figure(dressed(S.av), styledWear(S.wear), pose, I(t * (pose === 1 ? 10 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(bx + z.seatX - 48), I(by + z.seatY - 27)); }; const rf = rodFrame(), R_ = meta.rods, lv = g('rod').i;
-    const ax=I(bx),ay=I(by-z.boatY-ah+5);
-    // Face the bow and the free casting space to the right.
-    const hull=()=>{c.save();c.translate(ax+aw,ay);c.scale(-1,1);c.drawImage(sprite(5),0,0,aw,ah);c.restore()};
-    if(amber)hull();
-    c.save();c.translate(deckShift,-deckLift);
+    const vessel=costume.worn[4];
+    const festive=vessel===5||vessel===10;
+    c.save();
+    // Clip the seated pose at the deck; open runners must show water, not boots.
+    if(festive){
+      c.save();c.beginPath();c.rect(0,0,W,Math.max(0,I(by+z.seatY+51)));c.clip();
+    }
     man();
+    if(festive)c.restore();
     if(F.phase!=='card'){
       const skin=costume.worn[7]===8?8:costume.worn[5]===6?6:0;
       if(skin){
@@ -214,17 +213,13 @@ export function fishScene(t, dt) {
     }
     c.restore();
     c.save();
-    if(amber){
-      // The gunwale is in front of the boots, while the cabin stays behind the angler.
-      c.beginPath();c.rect(ax,ay+I(ah*.76),aw,ah);c.clip();
-      hull();
-    }else if(costume.worn[4]===10){
-      const small=z.bw===150;
-      c.drawImage(tinted(img.boat6,210,130,'#0a1440',na,w),I(bx+z.seatX-(small?78:124)),I(by+z.seatY-26),small?155:210,130);
+    if(festive){
+      const hull=holidayBoat(vessel,z.bw,z.seatX);
+      c.drawImage(tinted(hull,hull.width,hull.height,'#0a1440',na,w),I(bx),I(by+z.seatY-15));
     }else c.drawImage(tinted(bi, bi.width, bi.height, '#0a1440', na, w), I(bx), I(by)); c.restore();
   }
   const tp = tip(), T = F.fight ? F.fight.T : 30;                                    // สายเบ็ด (เส้นเดียวที่ต้องวาดสด เพราะโค้งตามแรงตึง)
-  if (F.phase !== 'card') { const x0 = tp.x - X + deckShift, y0 = tp.y - Y - deckLift, x1 = h.x - X, y1 = h.y - Y, sag = F.phase === 'fight' ? Math.max(0, 46 - T) * .8 : F.phase === 'wait' ? 10 : 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag; const hot = F.fight ? Math.max(0, 1 - F.fight.hp) : 0; c.fillStyle = F.fight ? `rgb(255,${I(255 - 190 * hot)},${I(245 - 200 * hot)})` : '#f4fff6'; c.globalAlpha = .9; const N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.3 | 0; for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), q = u * u; c.fillRect(I(a * x0 + b * mx + q * x1), I(a * y0 + b * my + q * y1), 1, 1); } c.globalAlpha = 1; }
+  if (F.phase !== 'card') { const x0 = tp.x - X, y0 = tp.y - Y, x1 = h.x - X, y1 = h.y - Y, sag = F.phase === 'fight' ? Math.max(0, 46 - T) * .8 : F.phase === 'wait' ? 10 : 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag; const hot = F.fight ? Math.max(0, 1 - F.fight.hp) : 0; c.fillStyle = F.fight ? `rgb(255,${I(255 - 190 * hot)},${I(245 - 200 * hot)})` : '#f4fff6'; c.globalAlpha = .9; const N = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.3 | 0; for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), q = u * u; c.fillRect(I(a * x0 + b * mx + q * x1), I(a * y0 + b * my + q * y1), 1, 1); } c.globalAlpha = 1; }
   if (F.ff && F.fight) {
     const x=F.ff.x-X,y=F.ff.y-Y, cmd=F.fight.cmd;
     if(cmd && F.ff.s.id==='tidebloom') {
