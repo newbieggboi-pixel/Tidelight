@@ -19,11 +19,12 @@ node dev/islands.mjs
 node dev/legends.mjs
 python3 dev/audit_git.py
 TL_PG=$(mktemp -d /tmp/tidelight-qa.XXXXXXXX)
+QA_ROOT=$TL_PG
 export TL_PG TL_QA_TCP_ONLY=1
 cleanup() {
   if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
   if [ -f "$TL_PG/d/postmaster.pid" ]; then sh dev/db.sh stop || return; fi
-  case "$TL_PG" in /tmp/tidelight-qa.????????) rm -rf -- "$TL_PG";; esac
+  case "$QA_ROOT" in /tmp/tidelight-qa.????????) rm -rf -- "$QA_ROOT";; esac
 }
 trap cleanup EXIT
 trap 'exit 1' TERM INT
@@ -50,4 +51,10 @@ python3 -u dev/isolated.py smoke.py
 python3 -u dev/isolated.py hunt.py
 python3 -u dev/isolated.py legends.py
 python3 -u dev/isolated.py fair.py
+# The preceding suites can consume the 20 registrations per 15 minutes on loopback.
+# Give winter its own cluster. The dev server starts a new psql process per request.
+sh dev/db.sh stop
+TL_PG="$QA_ROOT/winter"
+sh dev/db.sh start
+test "$(psql "$DATABASE_URL" -XAtqc "show data_directory")" = "$TL_PG/d"
 python3 -u dev/isolated.py winter_test.py
