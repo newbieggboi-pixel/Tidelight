@@ -6,6 +6,7 @@ for (const d of ['js', 'data']) for (const f of fs.readdirSync(path.join(P, d)))
 const D = async f => import(pathToFileURL(path.join(P, 'data', f + '.js'))), [{ FISH, FISH_BY_ID, RARITY }, { ALLZ, ZONE }, { BOSSES }, { RODS, ROD, ROD_QUESTS }, { GEAR, BAITS }, { DECO, DECO_BY, SLOTS }, { RARE }, { EV, SEASONS, WEATHER }, { AV_N, CAST, HAIR2, HAT, ACC, GLASS, TOP, BOT, FULL, BAG }] = await Promise.all(['fish', 'zones', 'bosses', 'rods', 'gear', 'deco', 'merchant', 'events', 'style'].map(D));
 const {baitIcons,eligible,islands}=await D('fair');
 for(const [,,,zone] of islands)ok(FISH.some(f=>eligible(f)&&f.zone===zone),'empty island '+zone);
+for(const name of ['captain','captain-back','pier','keepsakes'])ok(has('assets/fair/'+name+'.webp'),'winter art '+name);
 ok(png('assets/fair/icons.png').join()==='288,288','festival icons');
 for(const [name,size] of Object.entries({night:'640,360',rods:'192,144',squid:'288,192',catch:'288,192',events:'480,160',shadow:'640,96'}))
   ok(png('assets/fair/'+name+'.png').join()===size,'festival '+name);

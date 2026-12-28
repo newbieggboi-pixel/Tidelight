@@ -1,3 +1,4 @@
+import {sprite} from './winterArt.js';
 // ตัวละครหัวโตหันหน้าตรง: ซ้อนชิ้นส่วนจาก av2.bin ทีละพิกเซล เก็บผลไว้ใช้ซ้ำ | ท่า 0 ถือเบ็ด 1 หมุนรอก 2 เงื้อ 3 ดีใจ 4 ยืน (ท่าละ 4 เฟรม) | เดิน 8 เฟรม: 5 หันข้าง 6 หันหลัง 7 หันหน้า
 // อัลฟาในแผ่นชิ้นส่วน: 255 สีตายตัว, 254 สีหลัก (ย้อมได้), 253 ผิว | เท้าอยู่แถว 86 กลางตัวอยู่ x 31.5
 import { img, meta, px } from './assets.js'; import { SKIN, HUE, EYE } from '../data/style.js';
@@ -45,14 +46,26 @@ function rearBrim(style,x,y) {
 // Depth of the inner collar, measured from the shoulder anchor at row 48.
 const tops = [5,4,5,4,5,5,6,5,6,5,6,5,5,5,4,5];
 const suits = [0,5,5,4,5,5,6,5,5,5,5];
-function draw(l, pose, f, hat) {
+// Match the native part grid so seasonal pieces follow the same movement and occlusion.
+function seasonal(id,w,h){
+ return keep('winter.'+id+'.'+w+'.'+h,()=>{
+  const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;
+  const ctx=cv.getContext('2d');
+  ctx.imageSmoothingQuality='low';ctx.drawImage(sprite(id),0,0,w,h);
+  const a=ctx.getImageData(0,0,PW,PH).data;
+  for(let i=3;i<a.length;i+=4)a[i]=a[i]>=116?255:0;
+  return a;
+ });
+}
+function draw(l, pose, f, hat, winter) {
+  const {coat,bob:wig,cap:santa,pearl}=winter;
   const [sk, fc, ec, hr, hc, tp, tc, bt, bc, fl, flc, sh, bg, ht, , gl] = l, s = SKIN[sk].c.map(rgb), fish = pose < 3, joy = pose === 3, walk = pose > 4, side = pose === 5, bk = pose === 6, B_ = bk ? 'b' : '', ph = f / 8 * Math.PI * 2, sn = walk ? Math.sin(ph) : 0, cs = walk ? Math.cos(ph) : 0, Y = bob(pose, f), tr = side ? 3 : fish ? 2 : 0; let o = new Uint8ClampedArray(CW * CH * 4); const body = o;
   const P = (x, y, c) => { x |= 0; if (x < 0 || y < 0 || x >= CW || y >= CH) return; const i = (y * CW + x) * 4; o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255; }, box = (a, b, c, d, q) => { for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) P(x, y, q); };
   const put = (d, x0, y0, skip, mv) => { for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = (y * PW + x) * 4, a = d[i + 3]; if (!a) continue; let X = x + x0, Q = y + y0; if (skip) { const v = skip(x, y); if (v === 1) continue; if (v === 2) { P(X, Q, OUT); continue; } } if (mv) { const m = mv(x, y); X += m[0]; Q += m[1]; } P(X, Q, a === 253 ? s[2] : [d[i], d[i + 1], d[i + 2]]); } };
   const cap = (x0, y0, x1, y1, r, c, c2, cut) => { const dx = x1 - x0, dY = y1 - y0, q = dx * dx + dY * dY + 1e-9, S = []; for (let y = Math.floor(Math.min(y0, y1) - r - 2); y <= Math.max(y0, y1) + r + 2; y++) for (let x = Math.floor(Math.min(x0, x1) - r - 2); x <= Math.max(x0, x1) + r + 2; x++) { const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dY) / q)), e = Math.hypot(x - x0 - t * dx, y - y0 - t * dY); if (e <= r) S.push([x, y, t, x - x0 - t * dx]); else if (e <= r + 1) P(x, y, OUT); } for (const [x, y, t, w] of S) { const C = cut && t < cut[0] ? cut[1] : [c, c2]; P(x, y, cut && Math.abs(t - cut[0]) < .07 ? OUT : w > r - 1.2 ? C[1] : C[0]); } };
   // ขา: ข้างละ [กลางขา, ก้าวไปหน้า-หลัง, ยกเท้า] | หันข้างก้าวสลับหน้าหลัง หันหน้า-หลังยกเท้าสลับ
   const leg = [0, 1].map(i => { const p = ph + i * Math.PI; return side ? [i ? 33 : 30, Math.round(6.5 * Math.cos(p)), Math.round(Math.max(0, -Math.sin(p)) * 4)] : [i ? 36 : 27, 0, walk ? Math.round(Math.max(0, Math.sin(p)) * 4) : 0]; }), order = side ? [1, 0] : [0, 1];
-  const limb = i => { const [cx, fx, up] = leg[i], h = 80 - up, far = side && i === 1, c = far ? s[1] : s[2]; for (const pass of [0, 1]) for (let y = 66; y <= h; y++) { const x = cx + Math.round(fx * Math.min(1, (y - 66) / (h - 68))); if (!pass) box(x - 3, y, x + 3, y, OUT); else { box(x - 2, y, x + 2, y, c); P(x + (i || side ? 2 : -2), y, s[1]); } } };
+  const limb = i => { const [cx, fx, up] = leg[i], h = 80 - up, far = side && i === 1, c = coat ? [45,29,58] : far ? s[1] : s[2]; for (const pass of [0, 1]) for (let y = 66; y <= h; y++) { const x = cx + Math.round(fx * Math.min(1, (y - 66) / (h - 68))); if (!pass) box(x - 3, y, x + 3, y, OUT); else { box(x - 2, y, x + 2, y, c); P(x + (i || side ? 2 : -2), y, coat ? OUT : s[1]); } } };
   const shoe = i => { const [cx, fx, up] = leg[i], R = side || i, X0 = cx + fx - (R ? 3 : 6), [b, d, li, t] = SH[sh], T = [4, 2, 0, 4][t], y0 = 77 - up, X = q => X0 + (R ? 9 - q : q), lf = y => t === 3 ? (y < 6 ? 2 : -2) : y < 4 ? 2 : y === 4 ? 1 : 0; for (let y = T; y < 9; y++) for (let q = lf(y); q <= 9; q++) P(X(q), y0 + y, q === lf(y) || q === 9 || y === T || y === 8 || q < lf(y - 1) ? OUT : y >= 7 && t === 1 || y === T + 1 && t === 2 || y === 5 && q === 3 && t === 2 ? li : q >= 8 || y === 7 && t !== 1 ? d : b);
     if (t === 1 && !bk) for (const q of [[3, 5], [5, 5], [4, 4]]) P(X(q[0]), y0 + q[1], li); if (t === 3) for (const q of [0, 3]) { P(X(q), y0 + 6, d); P(X(q), y0 + 7, d); } if (sh === 2) for (const q of [2, 4, 6]) P(X(q), y0 + 6, d); if (sh === 4) { P(X(6), y0 + 4, [255, 208, 74]); P(X(6), y0 + 5, [255, 208, 74]); } };
   // กางเกง: ใต้เป้าแยกเป็นสองขา เอียงและย่นตามขาจริง | กระโปรงพลิ้วเล็กน้อย
@@ -68,9 +81,18 @@ function draw(l, pose, f, hat) {
   if (side) { limb(1); shoe(1); cap(34, 57 + Y, 34 + cs * 5.5, 65.5 - Math.abs(cs) * 1.5 + Y, 2, s[1], s[1], sl && [sl[0], [sl[1][1], sl[1][1]]]); limb(0); shoe(0); } else for (const i of [0, 1]) { limb(i); shoe(i); }
   const wrist = (slv === 2 ? 67 : 64.5) + Y;
   const lift = i => walk && !side ? Math.round(Math.max(0, i ? sn : -sn) * 3) : 0;                                      // แขนแกว่งสลับกับขา
-  if (!noArm) { cap(22.3 + q, ys + Y, 20.6 - q * .45 + lift(0) * .4, wrist - lift(0), 2.3, s[2], s[1], tee || slv === 2 ? sl : null); cap(40.7 - q, ys + Y, 42.4 + q * .45 - lift(1) * .4, wrist - lift(1), 2.3, s[2], s[1], tee || slv === 2 ? sl : null); } else if (fish) { cap(22.3 + q, ys + Y, 20.6 - q * .45, wrist, 2.3, s[2], s[1], tee || slv === 2 ? sl : null); }
+  if(coat)sl=[.68,[[181,20,45],[115,8,39]]];
+  if (!coat&&!noArm) { cap(22.3 + q, ys + Y, 20.6 - q * .45 + lift(0) * .4, wrist - lift(0), 2.3, s[2], s[1], tee || slv === 2 ? sl : null); cap(40.7 - q, ys + Y, 42.4 + q * .45 - lift(1) * .4, wrist - lift(1), 2.3, s[2], s[1], tee || slv === 2 ? sl : null); } else if (!coat&&fish) { cap(22.3 + q, ys + Y, 20.6 - q * .45, wrist, 2.3, s[2], s[1], tee || slv === 2 ? sl : null); }
   box(24, 50 + Y, 39, 68, OUT); box(25, 51 + Y, 38, 67, tee ? CR[0] : s[2]); box(28, 47 + Y, 35, 52 + Y, OUT); box(29, 47 + Y, 34, 53 + Y, s[1]);
   const wide = fl ? { 3: 24, 7: 23, 9: 23, 10: 20 }[fl] || 17 : 30, skip = noArm ? (x, y) => { if (y > wide || !slv) return 0; if (x > 32) return x === 33 ? 2 : 1; if ((joy || side) && x < 15) return x === 14 ? 2 : 1; return 0; } : null, arm = walk && !side && slv ? (x, y) => y <= (fl ? 17 : 30) && y > 6 && (x < 15 || x > 32) ? [0, -Math.round(lift(x > 32 ? 1 : 0) * Math.min(1, (y - 6) / 8))] : [0, 0] : null;
+  if(coat){
+    const width=side?27:34, left=32-width/2|0;
+    put(seasonal(bk?'back1':1,width,30),left,49+Y,(x,y)=>{
+      if(y<7||y>18)return 0;
+      if(joy&&x<width*.22||(joy||fish)&&x>=width*.78)return 1;
+      return 0;
+    },(x,y)=>[0,walk&&y>=7&&y<=18&&(x<7||x>=width-7)?-lift(x<7?0:1):0]);
+  } else {
   if (!fl) lower(part(AT.bot + bt, bc, B_), 61, 7, bt < 8); if (fl) { lower(cl, 48, 19, SPLIT.includes(fl), arm ? (x, y) => y <= 17 && (x < 15 || x > 32) ? 1 : 0 : skip); if (arm) put(cl, 8, 48 + Y, (x, y) => y <= 17 && (x < 15 || x > 32) ? 0 : 1, arm); } else put(cl, 8, 48 + Y, skip, arm);
   // The rear collar sits behind the neck. Leave the front seam and drawstrings in front.
   if (!bk) {
@@ -85,27 +107,32 @@ function draw(l, pose, f, hat) {
       P(x,seam+1,OUT);
     }
   }
+  }
   if (bg) { const sg = bk ? -1 : 1, sx = side ? Math.round(cs * 1.4) : 0; for (let i = 0; i < 15; i++) for (const k of [-1, 2, 0, 1]) P(31.5 + sg * (7.5 - i + k) + (bk ? 1 : 0), 52 + i + Y, k === 0 || k === 1 ? [138, 74, 48] : OUT); put(part(AT.bag + bg - 1, 0), (bk ? 17 : -1) + sx, 62 + Y + (walk && f % 4 === 2 ? 1 : 0)); }
-  if (side) cap(29.5, 57 + Y, 29.5 - cs * 6, 65.5 - Math.abs(cs) * 2 + Y, 2.2, s[2], s[1], sl);
+  if (side&&!coat) cap(29.5, 57 + Y, 29.5 - cs * 6, 65.5 - Math.abs(cs) * 2 + Y, 2.2, s[2], s[1], sl);
   // หัว วาดบนแผ่นแยก แล้วหมุนหน้าไปตามทิศที่มอง
   const hx = 19, hy = 29 + Y, style = ht || gearStyle[hat] || 0;
   const hatP = style > 1 ? part(AT.hat + style - 2, 0, B_) : null;
-  const cover = hatP || hat && !OPEN.includes(hat);
-  const by = hat === 'diver' ? 23 : 17;
+  const cover = santa || hatP || hat && !OPEN.includes(hat);
+  const by = santa ? 13 : hat === 'diver' ? 23 : 17;
   const brimX = 8 + Number(side), brimY = 10 + Y - rise[style];
   // Only the outside tips of the rear brim can extend beyond the skull.
   if (hatP) put(hatP,brimX,brimY,(x,y) =>
     rearBrim(style,bk ? 47-x : x,y) && (x < 11 || x > 36) ? 0 : 1);
   o = new Uint8ClampedArray(CW * CH * 4);
   HEAD.forEach(([a, b], i) => { if (side) b = Math.min(b, 22); const u = HEAD[i - 1] || [99, -1], n = HEAD[i + 1] || [99, -1], ur = side ? Math.min(22, u[1]) : u[1], nr = side ? Math.min(22, n[1]) : n[1]; for (let x = a; x <= b; x++) P(hx + x, hy + i, x === a || x === b || x < u[0] || x > ur || x < n[0] || x > nr ? OUT : bk && i > 15 ? s[1] : s[2]); }); if (!bk) for (const [a, b] of [[2, 10], [2, 11], [3, 11], [3, 12], ...(side ? [] : [[23, 10], [23, 11], [22, 11], [22, 12]])]) P(hx + a, hy + b, s[1]);
-  if (hr < 24) put(part(AT.hair + hr, hc, B_), 8, 10 + Y, cover ? (x, y) => y < by ? 1 : 0 : null);
+  // Close the small gap under the arched fur band even on a shaved head.
+  if(santa)for(let i=0;i<5;i++)box(23-i,26+i+Y,40+i,26+i+Y,bk?s[1]:s[2]);
+  if(wig) {
+    put(seasonal(bk?'back2':2,40,32),12,19+Y,cover&&!santa?(x,y)=>y<(Math.abs(x-19.5)>14?13:8)?1:0:null);
+  } else if (hr < 24) put(part(AT.hair + hr, hc, B_), 8, 10 + Y, cover ? (x, y) => y < by ? 1 : 0 : null);
   if (tr) { const H = o; o = new Uint8ClampedArray(H.length); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const u = (x - 31.5) / 13.5, g = Math.abs(u) >= 1 ? x : Math.round(x - tr * (1 - u * u)), i = (y * CW + x) * 4, j = (y * CW + g) * 4; if (H[j + 3]) { o[i] = H[j]; o[i + 1] = H[j + 1]; o[i + 2] = H[j + 2]; o[i + 3] = 255; } }
     for (let y = 0; y < CH; y++) for (let x = 1; x < CW; x++) { const I = q => (y * CW + q) * 4; if (!o[I(x) + 3] || !dark(o, I(x)) || dark(o, I(x - 1)) && o[I(x - 1) + 3]) continue; let b = x; while (b + 1 < CW && o[I(b + 1) + 3] && dark(o, I(b + 1))) b++; if (b - x < 2 || b - x > 5 || b > 46) continue; const L = o[I(x - 1) + 3] ? x - 1 : b + 1; if (!o[I(L) + 3]) continue; for (let q = o[I(x - 1) + 3] ? x : x + 1; q < b; q++) for (let k = 0; k < 3; k++) o[I(q) + k] = o[I(L) + k]; } }
   if (!bk) { face(fc, ec, hx + tr, hy, joy ? 2 : -1, f === 3 && !walk && pose !== 1); if (gl) put(part(AT.eye + gl - 1, 0), 8 + (tr ? tr - 1 : 0), 10 + Y); }
   function face(k, e, x, y, force, blink) {
     const ck = mix(s[2], [244, 110, 104], .55), I_ = e ? rgb(EYE[e].c[0]) : OUT, B = (a, b, c, d, q_) => box(x + a, y + b, x + c, y + d, q_), D = (L, q_ = OUT) => L.forEach(([a, b]) => P(x + a, y + b, q_)), M = [150, 40, 52], T = [232, 92, 92]; if (force >= 0) k = force; B(5 + tr, 14, 7 + tr, 15, ck); B(18, 14, 20 - (tr > 2 ? 2 : 0), 15, ck);
     const std = () => { if (blink) return D([[7, 12], [8, 13], [9, 13], [10, 12], [15, 12], [16, 13], [17, 13], [18, 12]]); for (const a of [8, 16]) { B(a, 10, a + 1, 13, OUT); if (e) B(a, 11, a + 1, 13, I_); } };
-    if (k === 0) std(); if (k === 1) { std(); D([[5, 13], [7, 13], [6, 15], [18, 13], [20, 13], [19, 15]], mix(s[1], [180, 70, 50], .5)); D([[11, 15], [12, 16], [13, 16], [14, 15]]); }
+    if (k === 0) {std();if(coat) D([[11,15],[12,16],[13,16],[14,15]]);} if (k === 1) { std(); D([[5, 13], [7, 13], [6, 15], [18, 13], [20, 13], [19, 15]], mix(s[1], [180, 70, 50], .5)); D([[11, 15], [12, 16], [13, 16], [14, 15]]); }
     if (k === 2) { D([[7, 12], [8, 11], [9, 11], [10, 12], [15, 12], [16, 11], [17, 11], [18, 12]]); B(11, 14, 14, 16, M); B(12, 16, 13, 16, T); D([[11, 14], [14, 14]]); }
     if (k === 3) { std(); D([[6, 8], [7, 8], [8, 9], [9, 9], [16, 9], [17, 9], [18, 8], [19, 8]]); D([[11, 16], [12, 16], [13, 16]]); }
     if (k === 4) { B(7, 12, 10, 12, OUT); B(15, 12, 18, 12, OUT); D([[12, 15], [13, 15], [12, 16], [13, 16]], M); if (f > 1) { D([[21, 14], [22, 13], [23, 14], [22, 15]], [190, 226, 240]); P(x + 22, y + 14, [255, 255, 255]); } }
@@ -124,18 +151,20 @@ function draw(l, pose, f, hat) {
     }
     return rearBrim(style,x,y+1) && style !== 2 ? 2 : 0;
   });
+  if(santa)put(seasonal(bk?'back3':3,44,29),bk?6:14,10+Y);
+  if(pearl)put(seasonal(4,13,12),bk?12:39,29+Y);
   const H = o; o = body; for (let i = 0; i < H.length; i += 4) if (H[i + 3]) { o[i] = H[i]; o[i + 1] = H[i + 1]; o[i + 2] = H[i + 2]; o[i + 3] = 255; }
   // แขนที่จับเบ็ด / ชูมือ อยู่หน้าเสื้อ
   if (fish) { const j = pose === 1 ? [0, 1, 0, -1][f] : 0; if (pose === 1) cap(28, 62 + Y, 38, 64 + j, 1.7, s[2], s[1], sl); cap(40, 56 + Y, 45.6, 62, 2.2, s[2], s[1], sl); } if (joy) { const j = f % 2; cap(22, 57 + Y, 14.5, 45 + j, 2.3, s[2], s[1], sl); cap(41, 57 + Y, 48.5, 45 + j, 2.3, s[2], s[1], sl); }
   return new ImageData(o, CW, CH);
 }
 const cache = new Map(), keep = (k, f) => { let c = cache.get(k); if (!c) { c = f(); cache.set(k, c); if (cache.size > 360) cache.delete(cache.keys().next().value); } return c; };
-export const cell = (l, pose, f, hat = '') => { hat = l[13] === 0 && hat || ''; return keep(l.join() + '.' + pose + f + hat, () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.getContext('2d').putImageData(draw(l, pose, f, hat), 0, 0); return c; }); };
+export const cell = (l, pose, f, hat = '', winter = {}) => { hat = l[13] === 0 && hat || ''; const mask=Number(!!winter.coat)+2*!!winter.bob+4*!!winter.cap+8*!!winter.pearl; return keep(l.join() + '.' + pose + f + hat + '.' + mask, () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.getContext('2d').putImageData(draw(l, pose, f, hat, winter), 0, 0); return c; }); };
 const deco = (sheet, id) => { const d = meta.deco[sheet], i = d.ids.indexOf(id); return i < 0 ? null : [img[sheet], i * d.w, 0, d.w, d.h]; };
 // ตัวเต็มพร้อมของแต่งสเตตัส 96x100: กลางตัว x 47.5 เท้าแถว 92
 const full = document.createElement('canvas'), fx = full.getContext('2d'); full.width = FW; full.height = FH;
 export function figure(l, w, pose, f) {
-  fx.clearRect(0, 0, FW, FH); const y = bob(pose, f), b = deco('backs', w.back), c = cell(l, pose, f, w.hat), h = l[13] === 0 && !gearStyle[w.hat] && deco('hats', w.hat), bx = pose === 5 ? -4 : 0;
+  fx.clearRect(0, 0, FW, FH); const y = bob(pose, f), b = deco('backs', w.back), c = cell(l, pose, f, w.hat,w), h = l[13] === 0 && !gearStyle[w.hat] && deco('hats', w.hat), bx = pose === 5 ? -4 : 0;
   if (b && pose !== 6) fx.drawImage(...b, bx, 24 + y, 96, 80); fx.drawImage(c, 16, 6); if (b && pose === 6) { fx.drawImage(...b, 0, 24 + y, 96, 80); fx.drawImage(c, 0, 0, CW, 49 + y, 16, 6, CW, 49 + y); }
   if (h) {
     const dx = 24 + Number(pose === 5), dy = 4 + y - (gearLift[w.hat] || 0);

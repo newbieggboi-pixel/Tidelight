@@ -21,15 +21,25 @@
 .giftArt{background:url(../assets/fair/keepsakes.webp) no-repeat;background-size:300% 300%;display:inline-block;width:3rem;aspect-ratio:1;vertical-align:middle;image-rendering:pixelated}
 .giftArt.mint{width:1.6rem}
 .winHero{position:relative;overflow:hidden;isolation:isolate;border-radius:.4rem;box-shadow:inset 0 0 0 2px #1d687d}
-.nightPier,.weekHead{background:linear-gradient(105deg,#00142b65,transparent 65%),url(../assets/fair/winter.webp) center/100% 100% no-repeat}
+.weekHead{background:linear-gradient(105deg,#00142b65,transparent 65%),url(../assets/fair/winter.webp) center/100% 100% no-repeat}
 .snowfall,.snowfall:after{pointer-events:none;position:absolute;inset:0;z-index:1;background:radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/3.3rem 4rem,radial-gradient(circle,#ddfcff 1px,transparent 1.5px) 1rem 1rem/5.2rem 6rem;opacity:.76;animation:drift 10s linear infinite}
 .snowfall:after{content:'';inset:-20%;transform:scale(.7);animation-duration:15s}
 .tab4{height:100%;min-height:20.2rem;grid-template-rows:auto minmax(0,1fr) 4.3rem}
 .drawDeck,.drawFooter{display:grid;gap:.4rem;min-height:0}
 .drawDeck{grid-template-columns:3fr 1fr}
-.nightPier{text-align:left;padding:1.25rem 0 0 8%;image-rendering:pixelated}
+.nightPier{text-align:left;padding:0;background:url(../assets/fair/pier.webp) center/100% 100% no-repeat;container-type:size;image-rendering:pixelated}
 .nightPier h2,.watch h2,.weekHead h2{font-size:2.12rem;color:#fff2c5;line-height:1.26;text-shadow:0 .19rem #552438,0 0 .5rem #05142f}
-.nightPier>b{display:inline-block;margin:.4rem 0 0 2rem;padding:.1rem 1.2rem;background:#b92036;border:2px solid #ffb55f;color:#ffefce;font-size:1.17rem;font-weight:600;box-shadow:0 3px #590f27;transform:rotate(-3deg)}
+.nightPier h2,.nightPier>b{position:absolute;left:9%;width:37%;text-align:center;white-space:nowrap}
+.nightPier h2{top:5%;font-size:min(5.4cqw,16cqh);z-index:1;pointer-events:none}
+.nightPier>b{top:24%;left:12%;width:31%;padding:.12em 0;background:linear-gradient(#ca2537,#8a122b);border:2px solid #ffbc60;color:#ffefce;font-size:min(2.45cqw,7.5cqh);font-weight:600;box-shadow:0 2px #590f27}
+.nightPier .featuredPole,.nightPier .featuredBoat{position:absolute;padding:0;background:none}
+.featuredPole{left:25%;top:5%;width:47%;height:89%}
+.featuredPole canvas,.featuredBoat img{display:block;width:100%;height:100%}
+.featuredPole:before{content:'';position:absolute;top:7%;right:4.8%;height:16%;background:#ffda7d;width:1px}
+.featuredPole img{position:absolute;right:-.1%;top:22%;width:10%;transform-origin:center -100%;animation:pendant 3s infinite alternate ease-in-out}
+.featuredBoat{right:7%;bottom:24%;width:16%;aspect-ratio:1;animation:sail 3s infinite ease-in-out}
+.prizeSprite{background:none;object-fit:contain}
+.loot .prizeSprite{aspect-ratio:1}
 .nightPier .btn{position:absolute;bottom:.35rem;right:.45rem;font-size:.82rem;min-height:2rem;background:#072235da;box-shadow:inset 0 0 0 1px #62bfca}
 .prizes{display:grid;grid-template:repeat(4,minmax(0,1fr))/1fr 1fr;gap:.25rem;min-height:0}
 .prizes .loot,.timeLoot section,.results button,.daily .week div{background:linear-gradient(#0c5060,#043242);border:2px solid #157482;border-radius:.45rem;color:#fff7dc}
@@ -120,8 +130,8 @@
 .week .next i{animation:giftPulse .95s ease-in-out infinite alternate}
 .daily #reset{margin-left:.5rem;color:#d1f4ff;font-size:.9rem}
 .daily .btn:disabled{background:#16444a;color:#aedace;border-color:#48787d;box-shadow:none;text-shadow:none;filter:none;opacity:1}
-.nightPier .model{position:absolute;bottom:3%;height:74%;left:59%;padding:0;background:none}
-#captain{image-rendering:pixelated;animation:breathe 2s ease-in-out infinite;transform-origin:bottom;height:100%;display:block;filter:drop-shadow(0 .2rem .2rem #0a0a25)}
+.nightPier .model{position:absolute;bottom:3%;height:81%;left:53%;width:14%;display:grid;place-items:center;grid-template-rows:100%;padding:0;background:none}
+#captain{image-rendering:pixelated;animation:breathe 2s ease-in-out infinite;transform-origin:bottom;height:100%;width:auto;display:block;}
 #tryOn{vertical-align:middle;height:9rem;image-rendering:pixelated;animation:breathe 2s ease-in-out infinite}
 .charging .drawFooter .btn:disabled{opacity:1;animation:giftPulse .5s alternate infinite}
 .charging .loot,.charging .model,.charging nav,.charging .nightPier .btn,.charging .pity{pointer-events:none}
@@ -138,3 +148,4 @@
 @keyframes giftPulse{to{filter:brightness(1.23) drop-shadow(0 0 .34rem #ffcb6daa)}}
 @keyframes jackpot{45%{filter:brightness(1.9);transform:scale(1.15)}}
 @keyframes unbox{0%{opacity:0;transform:translateY(2rem) scale(.28) rotate(-14deg)}63%{filter:brightness(1.55);transform:scale(1.12) rotate(3deg)}}
+@keyframes pendant{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}

@@ -4,11 +4,12 @@ import { legends } from '../data/legends.js';
 import { FISH } from '../data/fish.js'; import { ZONE } from '../data/zones.js';
 import { readPix } from './pix.js';
 export const px = {}, img = {}, meta = {}, icon = {}; const thumbs = {}, shades = {};
-const V = '?v=12'; const loadImg = (k, src) => new Promise((ok, no) => { if (img[k]) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่สำเร็จ: ' + src)); i.src = src + (src.includes('?') ? '&'+V.slice(1) : V); });
+const V = '?v=13'; const loadImg = (k, src) => new Promise((ok, no) => { if (img[k]) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => no(new Error('โหลดภาพไม่สำเร็จ: ' + src)); i.src = src + (src.includes('?') ? '&'+V.slice(1) : V); });
 const loadPix = async k => { if (px[k] || img[k]) return; try { px[k] = await readPix(`assets/${k}.bin${V}`); } catch (e) { await loadImg(k, `assets/${k}.png`); const i = img[k], c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = i.width; c.height = i.height; x.drawImage(i, 0, 0); px[k] = x.getImageData(0, 0, i.width, i.height); } };   // เครื่องเก่าที่คลายไฟล์เองไม่ได้ ใช้วิธีเดิม
 const loadJson = async (k, src) => { if (meta[k]) return; const r = await fetch(src + V); if (!r.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ: ' + src); meta[k] = await r.json(); };
 const run = async (jobs, step) => { let n = 0; const one = async j => { try { await j(); } catch (e) { await new Promise(r => setTimeout(r, 700)); await j(); } step?.(++n / jobs.length); }; await Promise.all(jobs.map(one)); };
 export async function loadAll(step) {
+  await Promise.all(['captain','captain-back','keepsakes'].map(k=>loadImg('fair_'+k,'assets/fair/'+k+'.webp')));
   await Promise.all(['icons','squid','catch','rods'].map(k=>loadImg('fair_'+k,'assets/fair/'+k+'.png')));
   const one = 'hunt-ring sky_day sky_dusk sky_night cloud0 cloud1 cloud2 sun moon surface beam glow weed0 weed1 kelp anemone lotuspad av2 merchant rods rods_big boat0 boat1 boat2 boat3 boat4 boat5 boat6 splash ink bubbles spark bang hook lamp meteor icons icons2 port_reef port_sea harbor harbor_front harbor_lights sea thumbs mermaid bolt aurora motes eclipse santa hats backs deck charm spots icons3'.split(' ');
   await run([...one.map(k => () => k === 'av2' ? loadPix(k) : loadImg(k, `assets/${k}.png`)), ...['rods', 'icons', 'icons2', 'thumbs', 'deco'].map(k => () => loadJson(k, `assets/${k}.json`)), () => loadJson('fish', 'assets/fish/fish.json')], step);

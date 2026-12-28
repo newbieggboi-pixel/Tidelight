@@ -57,9 +57,9 @@ with sync_playwright() as pw:
  assert 'ชุดกัปตันคริสต์มาส' in p.inner_text('.itemCard')
  assert p.evaluate('''async()=>{
   const a=await import('./js/avatar.js'),c=await import('./js/collection.js'),s=await import('./data/style.js')
-  const l=c.dressed(s.cleanAv(dev.S.av),[1,0,3]),cv=document.createElement('canvas')
+  const l=c.dressed(s.cleanAv(dev.S.av),[1,2,3]),cv=document.createElement('canvas')
   l[12]=l[14]=l[15]=0
-  a.one(l,cv,4,{hat:'santa'})
+  a.one(l,cv,4,c.styledWear({},[1,2,3]))
   const match=cv.toDataURL()===document.querySelector('#captain').toDataURL()
   a.one(l,cv)
   return match&&cv.toDataURL()!==document.querySelector('#captain').toDataURL()
@@ -135,6 +135,36 @@ with sync_playwright() as pw:
  assert p.locator('.loot.won').count()==8
  shot('complete')
  print('PASS 8 unique draws, 90 candy, replay, retired routes and completion')
+ p.set_viewport_size(dict(width=844,height=390))
+ p.wait_for_timeout(450)
+ for item in [1,2,3,5,8]:
+  p.tap(f'.loot[data-v="{item}"]')
+  p.tap('[data-f=equip]')
+  p.wait_for_selector('.winOverlay',state='detached')
+ assert fair()['worn']==[1,2,3,0,5,0,0,8]
+ assert p.evaluate('''async()=>{
+  const art=await import('./js/winterArt.js')
+  const slots=[...document.querySelectorAll('.loot .prizeSprite')]
+  return slots.length===8&&slots.every((el,i)=>el.src===art.prizeURL(i+1)&&el.naturalWidth>0)
+ }''')
+ assert p.evaluate("""async()=>{
+  const a=await import('./js/avatar.js'),c=await import('./js/collection.js')
+  const av=dev.S.av.slice(),w=c.styledWear(dev.S.wear),l=c.dressed(av)
+  l[12]=l[14]=l[15]=0
+  const cv=document.createElement('canvas')
+  a.one(l,cv,4,w)
+  return cv.toDataURL()===document.querySelector('#captain').toDataURL()
+ }""")
+ p.tap('[data-a=close]');shot('port')
+ p.evaluate("dev.U.open(dev.U2.wearView)")
+ p.wait_for_selector('#lkc');shot('front')
+ for i in range(3):
+  p.tap('[data-a=rotate]');shot('angle'+str(i))
+ p.tap('[data-a=close]')
+ p.evaluate("dev.sail('pond')");p.wait_for_function('dev.F.on')
+ p.wait_for_timeout(1600);shot('boat')
+ assert fair()['candy']==0 and fair()['ruby']==102
+ print('PASS actual equipped set matches banner, wardrobe, harbour and casting scene')
  assert not errors
  b.close()
  print('PASS mobile winter reload and viewport sizes')

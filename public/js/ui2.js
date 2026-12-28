@@ -1,3 +1,4 @@
+import {dressed,styledWear} from './collection.js';
 import {trait,label,variants} from '../data/giants.js';
 // หน้าต่างของระบบรุ่น 3: พิพิธภัณฑ์ ห้องแต่งตัว บอส พรประจำเที่ยว ซานต้า และเล่นกับเพื่อน
 import { legends,byZone,blocked,flowers,targetDepth,budding,treats } from '../data/legends.js';
@@ -84,7 +85,7 @@ export function wearView() {
   const tabs_ = `<div class="tabs">${[['look', 'รูปร่าง'], ...Object.entries(SLOTS).map(([k, s]) => [k, s.name])].map(([k, n]) => `<button data-a="ws" data-v="${k}" class="${k === ws ? 'on' : ''}">${n}</button>`).join('')}</div>`; if (ws === 'look') { frame('ตัวละคร', U3.lookBody(), tabs_); return U3.lookDraw(); }
   const tot = Object.keys(STAT).map(k => [k, Object.values(S.wear).reduce((a, w) => a + (DECO_BY[w]?.st[k] || 0), 0)]).filter(q => q[1]), L = level(), l = DECO.filter(d => d.slot === ws);
   frame('ตัวละคร', `<div class="wr"><div class="wp"><canvas id="wc" width="150" height="100"></canvas><h3>เลเวล ${L.l}</h3><div class="meter" style="width:100%"><i style="width:${L.have / L.need * 100}%"></i></div><p>EXP ${fmtN(L.have)}/${fmtN(L.need)} · แรงสู้ +${L.l - 1}%</p><p class="up">${tot.map(([k, v]) => `${STAT[k]} +${v}%`).join('<br>') || 'ยังไม่มีโบนัสจากของแต่ง'}</p></div><div><div class="grid g1">${l.map(d => { const own = S.own.includes(d.id), on = S.wear[ws] === d.id; return `<div class="card ${own ? '' : 'far'}" style="border-left:.28rem solid ${RARITY[d.rarity].color}">${dimg(d, `width:3.8rem;height:3.8rem;${own ? '' : 'filter:brightness(.25)'}`)}<div><h3>${d.name} ${tag(d.rarity)}</h3><p>${stats(d)}</p>${own ? '' : `<p class="up">วิธีได้: ${d.src}</p>`}</div>${own ? `<button class="btn ${on ? 'b2' : ''}" data-a="wear" data-v="${d.id}">${on ? 'ถอด' : 'ใส่'}</button>` : ''}</div>`; }).join('')}</div></div></div>`, tabs_);
-  const c = $('wc').getContext('2d'); c.imageSmoothingEnabled = false; const p = (slot, id, x, y) => { const d = meta.deco[SLOTS[slot].sheet], i = d.ids.indexOf(id); if (i >= 0) c.drawImage(img[SLOTS[slot].sheet], i * d.w, 0, d.w, d.h, x, y, d.w, d.h); }; p('boat', S.wear.boat, 2, 41); c.drawImage(figure(S.av, S.wear, 4, 0), 28, 2); p('charm', S.wear.charm, 116, 58);
+  const c = $('wc').getContext('2d'); c.imageSmoothingEnabled = false; const p = (slot, id, x, y) => { const d = meta.deco[SLOTS[slot].sheet], i = d.ids.indexOf(id); if (i >= 0) c.drawImage(img[SLOTS[slot].sheet], i * d.w, 0, d.w, d.h, x, y, d.w, d.h); }; p('boat', S.wear.boat, 2, 41); c.drawImage(figure(dressed(S.av), styledWear(S.wear), 4, 0), 28, 2); p('charm', S.wear.charm, 116, 58);
 }
 export function gotDeco(id) { const d = DECO_BY[id]; sfx.epic(); toast('ได้ของแต่งใหม่: ' + d.name); }
 // ---------- บอส

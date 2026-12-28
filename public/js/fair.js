@@ -1,3 +1,4 @@
+import {prizeURL,sprite} from './winterArt.js';
 import {sfx} from './audio.js';
 import {limited} from '../data/giants.js';
 import {ports,ROD,ROD_QUESTS} from '../data/rods.js';
@@ -14,7 +15,7 @@ import {keeper} from '../data/hunt.js';
 import {byZone} from '../data/legends.js';
 import {cleanAv,CAST} from '../data/style.js';
 import {one} from './avatar.js';
-import {costume,dressed} from './collection.js';
+import {costume,dressed,styledWear,showcase} from './collection.js';
 const $=U.$,tabs=['เกาะ','อีเวนต์','อันดับ','เช็กอิน','กาชา','ออนไลน์'];
 import {harbor} from './ports.js';
 let dockAt;
@@ -128,7 +129,7 @@ function board(){
 const prizeNames=['ชุดกัปตัน','ผมม่วง','หมวกซานต้า','กิ๊บไข่มุก','เรืออำพัน','เบ็ดแสงเหนือ','เกล็ดหิมะ','เบ็ดคริสมาส'];
 const flake='<span class="snowfall" aria-hidden="true"></span>';
 const prizeIcon=id=>id===10?'<img class="sled" src="assets/boat6.png" alt="">':id===9?icon(25):
- `<i class="giftArt" style="background-position:${(id-1)%3*50}% ${Math.floor((id-1)/3)*50}%"></i>`;
+ `<img class="giftArt prizeSprite" alt="" src="${prizeURL(id)}">`;
 const candy='<i class="giftArt mint" style="background-position:100% 100%"></i>';
 const milestones=[15,30,60,120,180],bonus=[2,3,5,10];
 let reveal=null,selected=0;
@@ -157,9 +158,11 @@ function boutique(){
  const spin=btn(!left?'ครบทั้ง 8 ชิ้นแล้ว':!cost?'รอข้อมูลราคา':
    `<b>สุ่มรอบที่ ${count+1}</b><span>${candy} ${cost} แคนดี้</span>`,'winter8',count+1,!cost||data.candy<cost);
  const status=left?`โอกาสชิ้นละ ${Number((100/left).toFixed(2))}%`:'สะสมครบแล้ว';
- const info=selected? `<div class="itemCard">${[1,3].includes(selected)?'<canvas id="tryOn" aria-label="ชุดกัปตันคริสต์มาสและหมวกซานต้าหิมะ"></canvas>':''}${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
+ const info=selected? `<div class="itemCard">${[1,2,3].includes(selected)?'<canvas id="tryOn" aria-label="ชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"></canvas>':''}${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
  reveal?`${flake}<h3>✦ ของขวัญที่ได้รับ ✦</h3><div class="results">${reveal.map((r,i)=>`<button data-f="item" data-v="${r.id}" style="--delay:${i*55}ms">${prizeIcon(r.id)}${prizeNames[r.id-1]}${limited[r.id]?'<b>LIMITED</b>':''}</button>`).join('')}</div>`:'';
- return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><button class="model" data-f="item" data-v="1" aria-label="ดูชุดกัปตันคริสต์มาสและหมวกซานต้าหิมะ"><canvas id="captain"></canvas></button>
+ return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><button class="featuredPole" data-f="item" data-v="8" aria-label="เบ็ดคริสมาส"><canvas id="poleArt"></canvas><img alt="" src="${prizeURL(7)}"></button>
+ <button class="featuredBoat" data-f="item" data-v="5" aria-label="เรืออำพัน"><img alt="" src="${prizeURL(5)}"></button>
+ <button class="model" data-f="item" data-v="1" aria-label="ดูชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"><canvas id="captain"></canvas></button>
  ${data.recent?.length?btn('ผลล่าสุด','recent'):''}</div><div class="prizes">${tiles}</div></div>
  <div class="drawFooter">${spin}
  <button data-f="rules" class="pity"><b>สะสม ${count}/8 · ไม่ซ้ำ · ${status} ⓘ</b>
@@ -184,9 +187,13 @@ function show(i){
  panel.classList.add('festive');
  panel.querySelector('.gold').innerHTML=data?candy+data.candy+'　'+U.ic('ruby')+data.ruby:'';
  if($('captain')){
-  const preview=dressed(cleanAv(S.av),[1,0,3]);
+  const preview=dressed(cleanAv(S.av),showcase);
+  const pole=$('poleArt');pole.width=236;pole.height=147;
+  const pen=pole.getContext('2d');
+  pen.imageSmoothingQuality='high';
+  pen.drawImage(sprite(8),0,0,pole.width,pole.height);
   preview[12]=preview[14]=preview[15]=0; // Keep bags and accessories off the display model.
-  for(const cv of [$('captain'),$('tryOn')])if(cv)one(preview,cv,4,{hat:'santa'});
+  for(const cv of [$('captain'),$('tryOn')])if(cv)one(preview,cv,4,styledWear({},showcase));
  }
  if($('guide'))one(CAST[[0,1,4,2,5][island]].l,$('guide'));
  document.querySelectorAll('[data-r].racer').forEach(c=>one(cleanAv(rows[c.dataset.r].av),c));
