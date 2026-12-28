@@ -156,7 +156,15 @@ with sync_playwright() as pw:
   return cv.toDataURL()===document.querySelector('#captain').toDataURL()
  }""")
  p.tap('[data-a=close]');shot('port')
+ p.tap('#bBag');p.tap('[data-bag="3"]')
+ assert p.locator('[data-collection] .bagRow.using').count()==5
+ assert 'กิ๊บไข่มุก' in p.inner_text('[data-collection]')
+ p.tap('[data-a=close]')
  p.evaluate("dev.U.open(dev.U2.wearView)")
+ p.tap('[data-a=ws][data-v=winter]')
+ for item in [1,3]:
+  assert p.inner_text(f'[data-f=equip][data-v="{item}"]')=='ถอด'
+ p.tap('[data-a=ws][data-v=look]')
  p.wait_for_selector('#lkc');shot('front')
  for i in range(3):
   p.tap('[data-a=rotate]');shot('angle'+str(i))

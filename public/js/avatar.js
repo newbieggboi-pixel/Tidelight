@@ -94,9 +94,10 @@ function draw(l, pose, f, hat, winter) {
     },(x,y)=>[0,walk&&y>=7&&y<=18&&(x<7||x>=width-7)?-lift(x<7?0:1):0]);
   } else {
   if (!fl) lower(part(AT.bot + bt, bc, B_), 61, 7, bt < 8); if (fl) { lower(cl, 48, 19, SPLIT.includes(fl), arm ? (x, y) => y <= 17 && (x < 15 || x > 32) ? 1 : 0 : skip); if (arm) put(cl, 8, 48 + Y, (x, y) => y <= 17 && (x < 15 || x > 32) ? 0 : 1, arm); } else put(cl, 8, 48 + Y, skip, arm);
+  }
   // The rear collar sits behind the neck. Leave the front seam and drawstrings in front.
   if (!bk) {
-    const end = 48 + Y + (fl ? suits[fl] : tops[tp]);
+    const end = 48 + Y + (coat ? 6 : fl ? suits[fl] : tops[tp]);
     for (let x = 27; x <= 36; x++) {
       const r = Math.abs(x - 31.5);
       const seam = end - (r > 3 ? 2 : r > 1 ? 1 : 0);
@@ -106,7 +107,6 @@ function draw(l, pose, f, hat, winter) {
         P(x,y,y === 49 + Y || r > 3 ? s[1] : s[2]);
       P(x,seam+1,OUT);
     }
-  }
   }
   if (bg) { const sg = bk ? -1 : 1, sx = side ? Math.round(cs * 1.4) : 0; for (let i = 0; i < 15; i++) for (const k of [-1, 2, 0, 1]) P(31.5 + sg * (7.5 - i + k) + (bk ? 1 : 0), 52 + i + Y, k === 0 || k === 1 ? [138, 74, 48] : OUT); put(part(AT.bag + bg - 1, 0), (bk ? 17 : -1) + sx, 62 + Y + (walk && f % 4 === 2 ? 1 : 0)); }
   if (side&&!coat) cap(29.5, 57 + Y, 29.5 - cs * 6, 65.5 - Math.abs(cs) * 2 + Y, 2.2, s[2], s[1], sl);

@@ -126,9 +126,24 @@ function board(){
  ${data.stamps.filter(s=>s.startsWith('cup:')).map(s=>`<p>${icon(32)} เจ้าคลื่น · ${s.slice(4)}</p>`).join('')}
  ${rows.map((r,i)=>`<div class="card ${r.me?'mine':''}"><b>#${r.rank}</b><canvas class="racer" data-r="${i}"></canvas><div>${esc(r.name||'นักตกปลา')}<p>${FISH_BY_ID[r.fish]?.name||''}</p></div>${U.fimg(r.fish,'width:4rem;height:3rem')}<b>${mode==='weight'?r.score/1000+' กก.':r.score}</b></div>`).join('')||'<p>ยังไม่มีผลการแข่งขัน</p>'}`;
 }
+// Equipment and quantities are scoped to the currently authenticated player.
+export function festivalSnapshot(){
+ return user===SV.cloud.code && user && !SV.clash ? data : null;
+}
+export async function refreshItems(){
+ if(!safe()||busy)return;
+ const code=SV.cloud.code,old=data,id=request;
+ try{
+  const result=await rpc('read');
+  if(result && !result.error && code===SV.cloud.code && safe() && !busy && id===request && data===old){
+   adopt(result);
+   if($('modal').querySelector('[data-collection]'))U.redraw();
+  }
+ }catch{U.toast('ยังอัปเดตของเทศกาลไม่ได้')}
+}
 const prizeNames=['ชุดกัปตัน','ผมม่วง','หมวกซานต้า','กิ๊บไข่มุก','เรืออำพัน','เบ็ดแสงเหนือ','เกล็ดหิมะ','เบ็ดคริสมาส'];
 const flake='<span class="snowfall" aria-hidden="true"></span>';
-const prizeIcon=id=>id===10?'<img class="sled" src="assets/boat6.png" alt="">':id===9?icon(25):
+export const prizeIcon=id=>id===10?'<img class="sled" src="assets/boat6.png" alt="">':id===9?icon(25):
  `<img class="giftArt prizeSprite" alt="" src="${prizeURL(id)}">`;
 const candy='<i class="giftArt mint" style="background-position:100% 100%"></i>';
 const milestones=[15,30,60,120,180],bonus=[2,3,5,10];
@@ -270,6 +285,7 @@ async function spinLights(root,prize,active){
 }
 async function action(k,v){
  if(busy||SV.clash||SV.trading)return;
+ if(k==='refreshItems')return refreshItems();
  if(k==='page'){selected=0;reveal=null;return visit(+v)}
  if(k==='rules')return rules();
  if(k==='item'){selected=+v;return show(4)}
@@ -294,7 +310,7 @@ async function action(k,v){
   F.contest=F.contest?0:data.festival;
   S.depth=Math.min(6,F.z.tiers[0].to);U.close();U.hud();return U.toast(F.contest?'แข่งขัน · โยนเบ็ดได้เลย':'กลับสู่โหมดปกติ');
  }
- if(!safe()||!data||user!==SV.cloud.code)return;
+ if(!safe()||!data||user!==SV.cloud.code)return U.toast('เชื่อมต่อเพื่อใช้ของเทศกาล');
  busy=true;
  const code=user,seq=data.seq,token=request;
  const root=k==='winter8'?document.querySelector('.winter.tab4'):null;
@@ -307,14 +323,15 @@ async function action(k,v){
   if(!await SV.push()||!safe()||code!==SV.cloud.code)return U.toast('รอซิงก์เซฟแล้วลองอีกครั้ง');
   const r=await rpc(k,seq,+v);
   if(code!==SV.cloud.code||SV.clash)return;
-  if(!r||r.error){U.toast('ตรวจสอบรายการอีกครั้ง');if(document.querySelector('.fair'))return visit(page);return}
+  if(!r||r.error){U.toast('ตรวจสอบรายการอีกครั้ง');if(document.querySelector('.fair'))return visit(page);if(k==='equip') {busy=false;return refreshItems()}return}
   adopt(r);
   if(r.draws?.length){
    if(active())await spinLights(root,r.draws[0],active);
    if(!active())return;
    reveal=r.draws.map(id=>({id}));
   }else {selected=0;reveal=null;U.toast(k==='equip'?'เปลี่ยนแล้ว':'รับรางวัลแล้ว')}
-  if(document.querySelector('.fair'))show(page);
+  if(k==='equip' && $('modal').querySelector('[data-collection]'))U.redraw();
+  else if(document.querySelector('.fair'))show(page);
  }catch{U.toast('ตรวจประวัติก่อนลองใหม่')}finally{
   if(root?.isConnected){
    root.classList.remove('charging','rolling');
