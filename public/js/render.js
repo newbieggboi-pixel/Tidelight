@@ -2,6 +2,7 @@ import {sprite,winterRod} from './winterArt.js';
 import {variants} from '../data/giants.js';
 import {harbor} from './ports.js';
 import {CAST} from '../data/style.js';
+import {merchantMotion} from './merchantMotion.js';
 const dock={hour:-1,start:0};
 // วาดฉากด้วย Canvas ความละเอียดพิกเซลจริง แล้วขยายแบบไม่เบลอ
 import {baitIcons} from '../data/fair.js';
@@ -62,13 +63,22 @@ export function harborScene(t, dt) {
   c.drawImage(tinted(art, HW, HH, '#0c1440', n * .6, w), -ox, oy);
   // ทุกคนบนท่า เรียงตามความลึก: ใครอยู่ใกล้จอกว่าวาดทับ
   const all = crowd().map((q, i) => ({ y: q.b.y, f: () => { const { b, p } = q, wk = b.path.length > 0, fr = wk ? I(b.run / 5.5) % 8 : I(t * 2.2 + i * .7) % 4, x = I(b.x) - ox, y = oy + I(b.y); shadow(x, y + 3, 36); const im = tinted(figure(p ? p.k : dressed(S.av), p ? p.w : styledWear(S.wear), wk ? b.u < 0 ? 6 : b.u > 0 ? 7 : 5 : 4, fr), FW, FH, '#0c1440', n * .45, w); if (b.d < 0 && !(wk && b.u)) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(im, -48, y - 91); c.restore(); } else c.drawImage(im, x - 48, y - 91); } }));
+  const visit=merchant(), visiting=S.st.caught>=10 && visit.on;
+  if(visiting && dock.hour!==visit.k){
+    dock.hour=visit.k;
+    dock.start=visit.left<13000?t-6.5:t;
+  }
+  const elapsed=t-dock.start;
   if(!village){
     // Residents use the same pose cells and walk speed as the existing cast.
     const residents=reef?[[1,230,390,380],[4,301,469,281]]:[[5,305,465,278],[3,520,645,278]];
     residents.forEach(([index,a,b,y],i)=>{
       const time=(t*30+i*161)%(2*(b-a)+120), len=b-a, left=time>len+60;
       const pos=left?time-len-60:time, walking=pos<len;
-      const x=I(left?b-Math.min(len,pos):a+Math.min(len,pos))-ox;
+      // Leave room for the reef stall and its chest, without snapping the NPC.
+      const clear=reef && !i && visiting ? Math.min(1,elapsed/3,visit.left/3000) : 0;
+      const distance=(left?len-Math.min(len,pos):Math.min(len,pos));
+      const x=I(a+distance*(1-.64*clear))-ox;
       all.push({y,f:()=>{
         shadow(x,oy+y+2,34);
         const actor=figure(CAST[index].l,{},walking?5:4,Math.floor(t*(walking?8:2))%(walking?8:4));
@@ -85,18 +95,35 @@ export function harborScene(t, dt) {
       return;
     }
     trim(S.wear, bx + zz.seatX - 72 - ox, oy + by + b + zz.seatY - 2, n * .5, w); c.drawImage(tinted(bi, bi.width, bi.height, '#0c1440', n * .5, w), bx - ox, oy + by + b); } });
-  const visit=merchant();
-  if(S.st.caught>=10 && visit.on) {
-    if(dock.hour!==visit.k){dock.hour=visit.k;dock.start=t}
-    const elapsed=t-dock.start, leaving=visit.left<6500;
-    const u=leaving?visit.left/1000:elapsed;
-    const slide=Math.max(0,1-u/3),walk=Math.min(1,Math.max(0,(u-3)/2));
-    const boat=I((reef?430:510)-350*slide)-ox, x=I(boat+(reef?-41:56)*walk),y=I(oy+399-44*walk-13*Math.sin(walk*Math.PI));
-    const fr=u<3?0:u<5?1+I(9*t)%2:u<6.5?3:4+I(t*1.5)%2;
-    all.push({y:401,f:()=>{
-      c.drawImage(img.boat0,boat-70,oy+371+I(Math.sin(t*2)*2),130,66);
-      if(u>=6)c.drawImage(img.fair_icons,0,144,48,48,(reef?318:549)-ox,oy+320,42,42);
-      c.drawImage(img.fair_squid,fr%3*96,Math.floor(fr/3)*96,96,96,x-47,y-94,96,96);
+  if(visiting) {
+    const m=merchantMotion(town,t,elapsed,visit.left/1000);
+    const bx=m.boat-ox-65, by=oy+m.deck-27;
+    // The rider shares the boat's heave until his feet land on the planks.
+    all.push({y:421,f:()=>{
+      const hull=img.boat0;
+      c.drawImage(tinted(hull,hull.width,hull.height,'#0c1440',n*.5,w),bx,by,130,55);
+    }});
+    all.push({y:m.y,f:()=>{
+      const x=m.x-ox, y=oy+m.y, fr=m.frame;
+      if(m.cross>0) shadow(x,y,Math.round(48*m.cross));
+      if(m.setup>0){
+        const size=Math.round(36*m.setup), cx=m.chest-ox;
+        shadow(cx,y,size);
+        c.drawImage(img.fair_icons,0,144,48,48,cx-(size>>1),y-size,size,size);
+      }
+      // Foot baselines differ between cells. The two stride drawings face
+      // opposite ways, so mirror one instead of changing direction every step.
+      c.save(); c.translate(x,y-m.lift); if(m.flip)c.scale(-1,1);
+      const sheet=img.fair_squid;
+      c.drawImage(tinted(sheet,sheet.width,sheet.height,'#0c1440',n*.45,w),
+        fr%3*96,Math.floor(fr/3)*96,96,96,-40,-[71,71,71,73,73,72][fr],80,80);
+      c.restore();
+      if(m.cross<1){
+        c.save(); c.globalAlpha=1-m.cross;
+        const hull=img.boat0;
+        c.drawImage(tinted(hull,hull.width,hull.height,'#0c1440',n*.5,w),0,29,150,35,bx,by+25,130,30);
+        c.restore();
+      }
     }});
   }
   all.sort((p, q) => p.y - q.y).forEach(q => q.f()); names.length = 0; for (const { b, p } of crowd()) names.push({ p, y0: b.y, x: b.x - ox, y: oy + b.y - 74 });
