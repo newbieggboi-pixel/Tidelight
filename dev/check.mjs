@@ -2,7 +2,7 @@
 // ดูว่า import ครบ ภาพครบตามข้อมูลเกม ข้อมูลอ้างถึงของที่มีจริง ไม่มีความลับหลุด | --deploy = เพิ่มการตรวจคีย์ใน config.js ก่อนขึ้นเว็บ
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), P = path.join(ROOT, 'public'), bad = []; let n = 0; const ok = (c, m) => { n++; if (!c) bad.push(m); }, has = f => fs.existsSync(path.join(P, f)), rd = f => fs.readFileSync(path.join(P, f), 'utf8'), png = f => { const b = fs.readFileSync(path.join(P, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-for (const d of ['js', 'data']) for (const f of fs.readdirSync(path.join(P, d))) { const s = rd(`${d}/${f}`); for (const m of s.matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) ok(fs.existsSync(path.join(P, d, m[1])), `${d}/${f} อ้างไฟล์ที่ไม่มี ${m[1]}`); }
+for (const d of ['js', 'data']) for (const f of fs.readdirSync(path.join(P, d))) { const s = rd(`${d}/${f}`); for (const m of s.matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) ok(fs.existsSync(path.join(P, d, m[1].split('?')[0])), `${d}/${f} อ้างไฟล์ที่ไม่มี ${m[1]}`); }
 const D = async f => import(pathToFileURL(path.join(P, 'data', f + '.js'))), [{ FISH, FISH_BY_ID, RARITY }, { ALLZ, ZONE }, { BOSSES }, { RODS, ROD, ROD_QUESTS }, { GEAR, BAITS }, { DECO, DECO_BY, SLOTS }, { RARE }, { EV, SEASONS, WEATHER }, { AV_N, CAST, HAIR2, HAT, ACC, GLASS, TOP, BOT, FULL, BAG }] = await Promise.all(['fish', 'zones', 'bosses', 'rods', 'gear', 'deco', 'merchant', 'events', 'style'].map(D));
 const {baitIcons,eligible,islands}=await D('fair');
 for(const [,,,zone] of islands)ok(FISH.some(f=>eligible(f)&&f.zone===zone),'empty island '+zone);

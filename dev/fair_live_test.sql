@@ -19,7 +19,7 @@ begin
  if public.tl_fair('invalid','read',-1,0) is not null or public.tl_friends('invalid','list','') is not null then raise exception 'auth'; end if;
  j:=public.tl_fair('qaAlice','daily',0,0);
  if j->>'candy' is distinct from '2' or j->>'ruby' is distinct from '2' or public.tl_fair('qaAlice','daily',1,0)->>'error' is distinct from 'claimed' then raise exception 'daily'; end if;
- if public.tl_fair('qaAlice','christmas',1,0)->>'seq' is distinct from '2' or public.tl_fair('qaAlice','christmas',1,0)->>'error' is distinct from 'stale' then raise exception 'draw'; end if;
+ if public.tl_fair('qaAlice','winter8',1,1)->>'seq' is distinct from '2' or public.tl_fair('qaAlice','winter8',1,1)->>'error' is distinct from 'stale' then raise exception 'draw'; end if;
  t:=public.tl_contest('qaAlice','pond');
  if t is null then raise exception 'contest'; end if;
  update game.casts set used=true where id=t;
