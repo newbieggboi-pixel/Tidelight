@@ -38,6 +38,7 @@ fi
 test "$(psql "$DATABASE_URL" -XAtqc "show data_directory")" = "$TL_PG/d"
 sh dev/migration_test.sh
 psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -f dev/giants_test.sql
+psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -f dev/festival_day_test.sql
 node dev/integration.mjs
 node dev/server.mjs >"$TL_PG/server.log" 2>&1 & pid=$!
 sleep 1
@@ -49,3 +50,4 @@ python3 -u dev/isolated.py smoke.py
 python3 -u dev/isolated.py hunt.py
 python3 -u dev/isolated.py legends.py
 python3 -u dev/isolated.py fair.py
+python3 -u dev/isolated.py winter_test.py

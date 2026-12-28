@@ -1,6 +1,6 @@
 import {trait} from '../data/giants.js';
 import {celebrations} from '../data/fair.js';
-import * as Fair from './fair.js?v=30';
+import * as Fair from './fair.js?v=31';
 import {installProfile,portrait} from "./profile.js";
 import {costume} from './collection.js';
 import { catchBonus } from './rules.js';

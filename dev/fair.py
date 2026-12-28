@@ -125,8 +125,15 @@ with sync_playwright() as pw:
                 check('return to '+z,z==p.evaluate("async()=> (await import('./js/ports.js')).harbor.id"))
             p.tap('#atlas')
         for i in (1,2,3,4,0):
+            if i>=3:
+                locked=p.locator(f'[data-f=isle][data-v="{i}"]')
+                assert locked.is_disabled()
+                before=p.inner_text('.tab0')
+                locked.evaluate("b=>{b.disabled=false;b.click();b.disabled=true}")
+                assert before==p.inner_text('.tab0')
+                continue
             p.tap(f'[data-f=isle][data-v="{i}"]')
-            assert p.locator('#guide').count() and p.locator('[data-f=travel],[data-f=map]').count()==(3 if i<3 else 2)
+            assert p.locator('#guide').count() and p.locator('[data-f=travel]').count()==(3 if i<3 else 2)
         for i,k,q in [(0,'jadeite','lilyfrog'),(1,'sakura','jellyrod'),(2,'sailwind','lava')]:
             p.tap(f'[data-f=isle][data-v="{i}"]')
             p.tap('[data-f=tackle]');shot('rods'+str(i))
@@ -180,7 +187,7 @@ with sync_playwright() as pw:
         check('receipt replay has no effect',rpc('candy',code=code,casts=[tid,tid])==fair()['candy']-2)
         check('ranked catch',mine('week')['score']==mine('dex')['score']==1 and mine('weight',mine('week')['fish'])['score']>0)
         check('no duplicate daily on reload',fair()['days']==1 and fair('daily',1)['error']=='claimed')
-        sql(f"""update game.regatta set day=date_trunc('week',now() at time zone 'Asia/Bangkok')::date-1
+        sql(f"""update game.regatta set day=date_trunc('week',game.festival_day(now())::timestamp)::date-1
           where player=(select player from game.creds where uname='{uid}')""")
         cup=fair('cup',1)
         check('one weekly reward',9 in cup['owned'] and cup['ruby']==102 and fair('cup',2)['error']=='locked')
@@ -192,7 +199,7 @@ with sync_playwright() as pw:
           where uname='{uid}' returning id,player)
           insert into game.regatta(ticket,player,fish,grams,zone,day)
           select id,player,(array['flying','wavy','skip'])[row_number() over ()],1200,'sea',
-          (now() at time zone 'Asia/Bangkok')::date from tickets""")
+          game.festival_day(now()) from tickets""")
         initial=fair()['candy']
         check('festival milestones',all(fair('event',k+2,k)['candy']==initial+k for k in (1,2,3)))
         check('event replay blocked',fair('event',6,1)['error']=='locked')

@@ -1,5 +1,7 @@
 # HANDOVER: Tidelight
 
+> สาขา dev/winter-polish ต่อจาก a775beb ใช้ [ขั้นตอนรุ่น 019](docs/CHRISTMAS.md) สำหรับหน้าเกาะ เช็กอิน 10:00 น. และกาชาคริสต์มาส ต้องลง SQL 019 ก่อนเว็บ v31
+
 > รุ่น dev ต่อจาก 728b011 เพิ่ม [Mythic Hunt อีก 5 ด่าน](docs/MYTHIC_HUNT.md) ใช้ SQL 010 ต่อจาก 009 พร้อมเว็บและ economy รุ่นเดียวกัน ยังไม่มีการลงฐานจริง
 
 ## สถานะ dev ต่อจาก 755ee4e

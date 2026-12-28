@@ -32,14 +32,51 @@ with sync_playwright() as pw:
  p.tap('#gc');shot('login');p.tap('[data-a=close]')
  assert p.evaluate("async x=>{let r=await dev.SV.rpc('tl_login',x);if(r.ok)dev.SV.adopt(r);return r.ok}",login)
  p.tap('#go');p.wait_for_selector('[data-f=daily]');shot('daily')
+ assert p.locator('.week .next').count()==2 and '10:00' in p.inner_text('#reset')
+ # Simulate the final second of a claimed day. The next read is from the local DB.
+ def closing_day(route):
+  response=route.fetch()
+  d=response.json()
+  d.update(last_day=d['today'],days=7,until=d['now']+1500)
+  route.fulfill(response=response,json=d)
+ p.route(URL+'rest/v1/rpc/tl_fair',closing_day,times=1)
+ nav(3);p.wait_for_selector('[data-f=daily]:disabled')
+ p.wait_for_selector('[data-f=daily]:enabled')
+ assert p.locator('.next').count()==2
+ print('PASS open check-in refreshes on server boundary')
  p.tap('[data-f=daily]');p.wait_for_selector('[data-f=daily]:disabled')
- p.wait_for_timeout(1950);nav(1);shot('events');nav(4);p.wait_for_selector('[data-f=winter8]');shot('draw')
+ assert p.locator('.week .past').count()==2 and p.locator('.week .future').count()==12
+ p.wait_for_timeout(1650);shot('claimed')
+ p.evaluate('dev.U.open(dev.U.mapView)')
+ assert p.locator('.map.lockedZone').count()==5 and not p.locator('.lockedZone .mp,.lockedZone [data-a=sail],.lockedZone p').count()
+ shot('locked')
+ p.tap('[data-a=close]');p.tap('#fairButton');p.wait_for_selector('.tab1')
+ shot('events');nav(4);p.wait_for_selector('[data-f=winter8]');shot('draw')
  assert '1 แคนดี้' in p.inner_text('[data-f=winter8]') and p.locator('.drawFooter .btn').count()==1 and p.locator('.loot').count()==8
+ p.tap('.model');p.wait_for_selector('#tryOn');shot('outfit')
+ assert 'ชุดกัปตันคริสต์มาส' in p.inner_text('.itemCard')
+ assert p.evaluate('''async()=>{
+  const a=await import('./js/avatar.js'),c=await import('./js/collection.js'),s=await import('./data/style.js')
+  const l=c.dressed(s.cleanAv(dev.S.av),[1,0,3]),cv=document.createElement('canvas')
+  l[12]=l[14]=l[15]=0
+  a.one(l,cv,4,{hat:'santa'})
+  const match=cv.toDataURL()===document.querySelector('#captain').toDataURL()
+  a.one(l,cv)
+  return match&&cv.toDataURL()!==document.querySelector('#captain').toDataURL()
+ }''')
+ p.tap('[data-f=dismiss]')
  for item,rank in [(6,'Legendary'),(8,'Mythic'),(3,'ผลึกน้ำแข็ง')]:
   p.tap(f'.loot[data-v="{item}"]')
   assert rank in p.inner_text('.itemCard') and 'LIMITED' in p.inner_text('.itemCard')
   p.tap('[data-f=dismiss]')
- p.tap('[data-f=winter8]');p.wait_for_selector('.results');shot('loot')
+ p.evaluate('''()=>{const b=document.querySelector('[data-f=winter8]');b.click();b.click()}''')
+ p.wait_for_selector('.rolling .litPrize')
+ assert p.is_disabled('[data-f=winter8]') and not p.locator('.results').count()
+ shot('rolling')
+ p.wait_for_selector('.landed')
+ winner=int(p.get_attribute('.landed','data-v'))
+ p.wait_for_selector('.results');shot('loot')
+ assert int(p.get_attribute('.results button','data-v'))==winner
  state=fair()
  assert p.locator('.results button').count()==1 and state['recent']==state['owned']
  assert state['candy']==22-len(set(state['recent'])) and state['ruby']==102
@@ -65,8 +102,26 @@ with sync_playwright() as pw:
   assert '5 แคนดี้' in p.inner_text('[data-f=winter8]') and p.locator('.loot.won').count()==1
   shot('gacha'+str(w))
   assert p.evaluate("()=>['winter8'].every(k=>{const b=document.querySelector('[data-f='+k+']').getBoundingClientRect();return b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&b.x>=0&&b.y>=0})")
- sql(f"update game.passport set candy=89 where player={user}")
- for i,cost in enumerate([5,7,10,12,15,20,20],2):
+ p.tap('[data-f=winter8]');p.wait_for_selector('.rolling .litPrize')
+ p.reload();p.wait_for_selector('#go:visible',timeout=25000);p.tap('#go')
+ p.tap('#fairButton');nav(4);p.tap('[data-f=recent]');p.wait_for_selector('.results')
+ saved=fair()
+ assert saved['candy']==16 and len(saved['owned'])==3 and saved['recent']==[int(p.get_attribute('.results button','data-v'))]
+ p.tap('[data-f=dismiss]')
+ print('PASS double tap, landed prize, reload during spin and recent history')
+ sql(f"update game.passport set candy=84 where player={user}")
+ nav(4);p.wait_for_selector('[data-f=winter8]:enabled')
+ p.tap('[data-f=winter8]');p.tap('.skipSpin')
+ p.wait_for_selector('.results')
+ assert fair()['candy']==77 and len(fair()['owned'])==4
+ p.tap('[data-f=dismiss]')
+ p.emulate_media(reduced_motion='reduce')
+ p.tap('[data-f=winter8]');p.wait_for_selector('.results')
+ assert fair()['candy']==67 and len(fair()['owned'])==5
+ p.tap('[data-f=dismiss]')
+ p.emulate_media(reduced_motion='no-preference')
+ print('PASS skip and reduced motion')
+ for i,cost in enumerate([12,15,20,20],5):
   before=fair()
   assert fair('winter8',before['seq'],1)['error']=='stale'
   assert sum(x.get('seq')==before['seq']+1 for x in parallel(lambda:fair('winter8',before['seq'],i)))==1

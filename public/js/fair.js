@@ -1,3 +1,4 @@
+import {sfx} from './audio.js';
 import {limited} from '../data/giants.js';
 import {ports,ROD,ROD_QUESTS} from '../data/rods.js';
 import {S,rodQuestState,rodPower,unlocked,season,weatherId} from './state.js';
@@ -47,13 +48,19 @@ export async function welcome(){
  }catch{ $('fairButton').classList.add('due'); }
 }
 function daily(){
- const due=data.today!==data.last_day,idx=due?data.days%7:(data.days-1)%7;
+ const due=data.today!==data.last_day,idx=due?data.days%7:(data.days+6)%7;
  return `<div class="daily"><div class="winHero weekHead">${flake}<h2>ของขวัญ 7 วัน</h2></div>
  <p>รวม 20 รูบี้ และ 20 แคนดี้คริสต์มาส · ขาดวันได้ ครบแล้วเริ่มรอบใหม่</p>
- ${[30,31].map((n,j)=>`<div class="week">${gifts.map((v,i)=>`<div class="${i===idx&&due?'next':i<=idx&&(!due||i<idx)?'past':''}"><small>วันที่ ${i+1}</small>${j?candy:U.ic("ruby")}<b>×${v}</b></div>`).join('')}</div>`).join('')}
+ ${[U.ic('ruby'),candy].map(art=>`<div class="week">${gifts.map((v,i)=>{
+ const past=i<idx||(!due&&i===idx),ready=due&&i===idx;
+ return `<div class="${past?'past':ready?'next':'future'}" aria-label="วันที่ ${i+1} ${past?'รับแล้ว':ready?'รับได้วันนี้':'ยังไม่ถึง'}">
+ <small>${past?'✓ รับแล้ว':ready?'วันนี้ · '+(i+1):'วันที่ '+(i+1)}</small>${art}<b>×${v}</b></div>`
+ }).join('')}</div>`).join('')}
  ${btn(due?'รับวันนี้ · '+gifts[idx]+' รูบี้ + '+gifts[idx]+' แคนดี้':'วันนี้รับแล้ว','daily',0,!due)} <span id="reset"></span></div>`;
 }
+const accessible=i=>!!islands[i]&&S.zones.includes(islands[i][3]);
 function tackle(){
+ if(!accessible(island)||!ports[island])return;
  const port=ports[island];
  const cards=[...port.shop,...port.secret].map(id=>{
   const r=ROD[id],own=S.rods.includes(id),q=r.event&&!own?rodQuestState(id):null;
@@ -71,19 +78,30 @@ function tackle(){
  U.frame('เบ็ด · '+islands[island][0],'<div class="fair">'+btn('กลับแผนที่','page',0)+(unlocked('shop')?'':'<p>ตกปลาครบ 3 ตัวเพื่อซื้อเบ็ด</p>')+cards+'</div>');
 }
 function charts(){
+ if(!accessible(island))island=0;
  const [name,npc,spots,z]=islands[island];
  const count=(data?.islands?.[z]||0)+(island===4?data?.islands?.trench||0:0);
  const done=data?.stamps.includes('island:'+(island+1));
- return `<div class="isles">${islands.map(([n,,,id],i)=>`<button class="${i===island?'sel':''}" data-f="isle" data-v="${i}" style="background-image:linear-gradient(transparent,#062331),url(assets/${id}_far.png)">${n}</button>`).join('')}</div>
- ${island<3?`<div class="shops">${!F.on&&S.zones.includes(z)?btn(harbor.id===z?'อยู่ที่ท่านี้':'เดินทางไปท่าเรือ','dock',z,harbor.id===z):''}${btn("ร้านเบ็ดและเควสลับ · "+name,"tackle")}</div>`:""}
+ return `<div class="isles">${islands.map(([n,,,id],i)=>{
+ const locked=!accessible(i);
+ return `<button class="${locked?'lockedIsle':i===island?'sel':''}" data-f="isle" data-v="${i}"
+ ${locked?'disabled aria-label="'+n+' ยังไม่ปลดล็อก"':''} style="background-image:linear-gradient(transparent,#062331),url(assets/${id}_far.png)">
+ ${locked?'<span class="padlock" aria-hidden="true"></span>':''}${n}</button>`
+ }).join('')}</div>
+ <div class="shops">
+ ${island<3&&!F.on?btn(harbor.id===z?'อยู่ที่ท่านี้':'เดินทางไปท่าเรือ','dock',z,harbor.id===z):''}
+ ${island<3?btn("ร้านเบ็ดและเควสลับ · "+name,"tackle"):''}
+ ${islands.some((_,i)=>!accessible(i))&&unlocked('map')&&!F.on?btn('ดูเงื่อนไขปลดล็อก','map'):''}
+ </div>
  <div class="card"><canvas class="racer" id="guide"></canvas><div><h3>${npc}</h3><p>${voices[island]}</p><p>ตกปลาแข่งขัน 3 ตัว · ${count}/3</p></div>
  ${btn(done?'รับแล้ว':'รับ 2 แคนดี้','island',island+1,!data||count<3||done)}</div>
  ${spots.map((s,i)=>{
  const zone=island===4&&i?'trench':z,open=S.zones.includes(zone),l=byZone(zone)||keeper;
+ if(!open)return `<div class="card lockedZone"><span class="padlock"></span><div>${s} · ยังไม่ปลดล็อก</div>${!F.on&&unlocked('map')?btn('ดูทางปลดล็อก','map'):''}</div>`;
  const calm=zone==='sea'&&i===2&&weatherId(zone)!=='storm';
  const sample=FISH.filter(f=>f.zone===zone&&eligible(f))[i];
  return `<div class="card">${U.fimg(sample.id,'width:4rem;height:3rem')}<div><h3>${s}</h3><p>${sample.name} · ${BOSS_OF[zone].name} · ${l.name}</p></div>
- ${btn(!open?'ดูทางปลดล็อก':calm?'รอพายุ':F.on?'กลับท่าก่อน':'ออกเรือ',open?'travel':'map',zone+'-'+i,open&&(calm||F.on))}</div>`
+ ${btn(calm?'รอพายุ':F.on?'กลับท่าก่อน':'ออกเรือ','travel',zone+'-'+i,calm||F.on)}</div>`
  }).join('')}
  <div class="shops">${island===4?btn('โซนาร์ห้วงลึก','shop','sonar'):''}${btn('คลังเบ็ดทั้งหมด','shop','rod')}${btn('เหยื่อ','shop','bait')}${btn('อุปกรณ์','shop','gear')}${btn('แต่งตัว','look')}${btn('พ่อค้าเร่','merchant')}${btn('เควส','quests')}</div>`;
 }
@@ -94,7 +112,7 @@ function events(){
  <div class="card">${festivalFish(i)}<div><h3>${task} · ${n}/3</h3><p>สายพันธุ์เทศกาล ${variant} · นับเฉพาะโหมดแข่งขัน</p></div>
  ${btn(F.on?(F.contest?'หยุดแข่งขัน':'เริ่มแข่งขัน'):'เลือกเกาะ',F.on?'contest':'page',0)}</div>
  <div class="shops">${[1,2,3].map(k=>{const got=data.stamps.includes(data.today+':'+k);return btn(k+' · '+(got?'รับแล้ว':'+1 แคนดี้'),'event',k,n<k||got)}).join('')}</div>
- <p>ออกเรือแล้วเปิดอีเวนต์เพื่อเริ่มแข่งขัน เปลี่ยนกิจกรรมทุกเที่ยงคืนตามเวลาไทย</p>
+ <p>ออกเรือแล้วเปิดอีเวนต์เพื่อเริ่มแข่งขัน เปลี่ยนกิจกรรมทุกวัน 10:00 น. เวลาไทย</p>
  ${celebrations.map((c,j)=>`<div class="card"><div class="post" style="background-position:50% ${j*100/3}%"></div><div>${c[0]} · ${c[1]}<p>${c[2]} · สะสม ${data.album?.[j+1]||0} ตัว</p></div>${festivalFish(j)}</div>`).join('')}`;
 }
 function board(){
@@ -102,7 +120,7 @@ function board(){
  return `<div class="shops">${[['week','สัปดาห์นี้'],['weight','น้ำหนัก'],['dex','สายพันธุ์']].map(([v,n])=>btn(n,'rank',v,v===mode)).join('')}
  ${mode==='weight'?`<select id="kind">${FISH.filter(eligible).map(f=>`<option value="${f.id}" ${fish===f.id?'selected':''}>${f.name}</option>`).join('')}</select>`:''}</div>
  <p>อันดับของฉัน ${mine?'#'+mine.rank:'ยังไม่มีผล'} · นับเฉพาะการแข่งขันที่เซิร์ฟเวอร์ตรวจแล้ว</p>
- <p>จันทร์ถึงอาทิตย์ · 3 อันดับแรกได้รับฉายาเจ้าคลื่น ถ้วย และหมวกแชมป์</p>
+ <p>เริ่มวันจันทร์ 10:00 น. เวลาไทย · 3 อันดับแรกได้รับฉายาเจ้าคลื่น ถ้วย และหมวกแชมป์</p>
  ${data.prev&&data.prev<=3?btn(cup?'รับแล้ว':'รับรางวัลสัปดาห์ก่อน','cup',0,cup):''}
  ${data.stamps.filter(s=>s.startsWith('cup:')).map(s=>`<p>${icon(32)} เจ้าคลื่น · ${s.slice(4)}</p>`).join('')}
  ${rows.map((r,i)=>`<div class="card ${r.me?'mine':''}"><b>#${r.rank}</b><canvas class="racer" data-r="${i}"></canvas><div>${esc(r.name||'นักตกปลา')}<p>${FISH_BY_ID[r.fish]?.name||''}</p></div>${U.fimg(r.fish,'width:4rem;height:3rem')}<b>${mode==='weight'?r.score/1000+' กก.':r.score}</b></div>`).join('')||'<p>ยังไม่มีผลการแข่งขัน</p>'}`;
@@ -139,9 +157,9 @@ function boutique(){
  const spin=btn(!left?'ครบทั้ง 8 ชิ้นแล้ว':!cost?'รอข้อมูลราคา':
    `<b>สุ่มรอบที่ ${count+1}</b><span>${candy} ${cost} แคนดี้</span>`,'winter8',count+1,!cost||data.candy<cost);
  const status=left?`โอกาสชิ้นละ ${Number((100/left).toFixed(2))}%`:'สะสมครบแล้ว';
- const info=selected? `<div class="itemCard">${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
- reveal?`<h3>ของขวัญที่ได้รับ</h3><div class="results">${reveal.map((r,i)=>`<button data-f="item" data-v="${r.id}" style="--delay:${i*55}ms">${prizeIcon(r.id)}${prizeNames[r.id-1]}</button>`).join('')}</div>`:'';
- return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><canvas id="captain"></canvas>
+ const info=selected? `<div class="itemCard">${[1,3].includes(selected)?'<canvas id="tryOn" aria-label="ชุดกัปตันคริสต์มาสและหมวกซานต้าหิมะ"></canvas>':''}${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
+ reveal?`${flake}<h3>✦ ของขวัญที่ได้รับ ✦</h3><div class="results">${reveal.map((r,i)=>`<button data-f="item" data-v="${r.id}" style="--delay:${i*55}ms">${prizeIcon(r.id)}${prizeNames[r.id-1]}${limited[r.id]?'<b>LIMITED</b>':''}</button>`).join('')}</div>`:'';
+ return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><button class="model" data-f="item" data-v="1" aria-label="ดูชุดกัปตันคริสต์มาสและหมวกซานต้าหิมะ"><canvas id="captain"></canvas></button>
  ${data.recent?.length?btn('ผลล่าสุด','recent'):''}</div><div class="prizes">${tiles}</div></div>
  <div class="drawFooter">${spin}
  <button data-f="rules" class="pity"><b>สะสม ${count}/8 · ไม่ซ้ำ · ${status} ⓘ</b>
@@ -165,17 +183,34 @@ function show(i){
  const panel=$('modal').querySelector('.panel');
  panel.classList.add('festive');
  panel.querySelector('.gold').innerHTML=data?candy+data.candy+'　'+U.ic('ruby')+data.ruby:'';
- if($('captain'))one(dressed(cleanAv(S.av),[1]),$('captain'));
+ if($('captain')){
+  const preview=dressed(cleanAv(S.av),[1,0,3]);
+  preview[12]=preview[14]=preview[15]=0; // Keep bags and accessories off the display model.
+  for(const cv of [$('captain'),$('tryOn')])if(cv)one(preview,cv,4,{hat:'santa'});
+ }
  if($('guide'))one(CAST[[0,1,4,2,5][island]].l,$('guide'));
  document.querySelectorAll('[data-r].racer').forEach(c=>one(cleanAv(rows[c.dataset.r].av),c));
  countdown();
  });
 }
-function countdown(){
- const el=$('reset'); if(!el||!data)return;
- const seconds=Math.max(0,Math.ceil((data.until-Date.now()-offset)/1000));
- el.textContent=seconds?new Date(seconds*1000).toISOString().slice(11,19):'เปิดใหม่เพื่ออัปเดต';
+let refreshing=false,retryAt=0;
+async function countdown(){
+ if(!data||user!==SV.cloud.code)return;
+ const el=$('reset'),seconds=Math.max(0,Math.ceil((data.until-Date.now()-offset)/1000));
+ if(el)el.textContent='รีเซ็ต 10:00 น. ไทย · '+(seconds?new Date(seconds*1000).toISOString().slice(11,19):'กำลังอัปเดต…');
+ if(seconds||document.hidden||busy||refreshing||!safe()||Date.now()<retryAt)return;
+ const before=request,old=data;
+ refreshing=true;
+ try{
+  const r=await rpc('read');
+  if(r&&before===request&&old===data&&!busy&&safe()&&user===SV.cloud.code){
+   adopt(r);
+   if(el&&el.isConnected&&U.isOpen()&&(page===1||page===3))show(page);
+  }
+ }catch{retryAt=Date.now()+5000}
+ finally{refreshing=false}
 }
+document.addEventListener('visibilitychange',countdown);
 setInterval(countdown,1000);
 setInterval(async()=>{
  if(!document.querySelector('.tab5 .watch')||!safe()||busy||user!==SV.cloud.code)return;
@@ -199,6 +234,33 @@ async function visit(i){
   if(current())show(i);
  }catch{U.toast('โหลดข้อมูลไม่สำเร็จ')}
 }
+// The server has already committed a single prize. Animation never selects or buys one.
+async function spinLights(root,prize,active){
+ const tiles=[...root.querySelectorAll('.loot:not(.won)')];
+ const target=tiles.findIndex(el=>+el.dataset.v===prize);
+ if(target<0||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const steps=tiles.length===1?1:Math.max(2,Math.ceil(12/tiles.length))*tiles.length+target;
+ root.classList.add('rolling');
+ const label=root.querySelector('[data-f=winter8] b');
+ if(label)label.textContent='ลุ้นของขวัญ…';
+ const skip=document.createElement('button');
+ skip.className='skipSpin';skip.textContent='ข้าม ›';
+ let skipped=false;
+ skip.onclick=()=>{skipped=true};
+ root.querySelector('.nightPier').append(skip);
+ for(let i=0;i<=steps&&!skipped&&active();i++){
+  root.querySelector('.litPrize')?.classList.remove('litPrize');
+  tiles[i%tiles.length].classList.add('litPrize');
+  if(i===steps)break;
+  if(i%2===0||steps-i<4)sfx.tap();
+  await pause(55+190*(i/steps)**5);
+ }
+ if(!active()||skipped)return;
+ tiles[target].classList.add('landed');
+ sfx.win();
+ await pause(440);
+}
 async function action(k,v){
  if(busy||SV.clash||SV.trading)return;
  if(k==='page'){selected=0;reveal=null;return visit(+v)}
@@ -207,10 +269,10 @@ async function action(k,v){
  if(k==='dismiss'){selected=0;reveal=null;return show(4)}
  if(k==='recent'){reveal=data.recent.map(id=>({id}));return show(4)}
  ++request;
- if(k==='isle'){island=+v;return show(0)}
+ if(k==='isle'){if(!accessible(+v))return;island=+v;return show(0)}
  if(k==='dock'&&!F.on&&S.zones.includes(v)&&v===islands[island][3]&&island<3){U.close();dockAt(v);return}
- if(k==='tackle'&&island<3)return U.open(tackle);
- if(k==='map')return U.open(U.mapView);
+ if(k==='tackle')return island<3&&accessible(island)&&U.open(tackle);
+ if(k==='map')return !F.on&&unlocked('map')&&U.open(U.mapView);
  if(k==='rank'){mode=v;return visit(2)}
  if(k==='shop'){if(!unlocked(['gear','sonar'].includes(v)?v:'shop'))return U.toast('ทำตามคำแนะนำที่ท่าเรือเพื่อเปิดร้าน');U.open(U.shopView);return U.act('shop',v)}
  if(k==='look')return U.open(wearView);
@@ -227,7 +289,13 @@ async function action(k,v){
  }
  if(!safe()||!data||user!==SV.cloud.code)return;
  busy=true;
- const code=user,seq=data.seq;
+ const code=user,seq=data.seq,token=request;
+ const root=k==='winter8'?document.querySelector('.winter.tab4'):null;
+ const active=()=>root?.isConnected&&token===request&&user===code&&SV.cloud.code===code&&!SV.clash;
+ if(root){
+  root.classList.add('charging');
+  root.querySelector('[data-f=winter8]').disabled=true;
+ }
  try{
   if(!await SV.push()||!safe()||code!==SV.cloud.code)return U.toast('รอซิงก์เซฟแล้วลองอีกครั้ง');
   const r=await rpc(k,seq,+v);
@@ -235,10 +303,19 @@ async function action(k,v){
   if(!r||r.error){U.toast('ตรวจสอบรายการอีกครั้ง');if(document.querySelector('.fair'))return visit(page);return}
   adopt(r);
   if(r.draws?.length){
+   if(active())await spinLights(root,r.draws[0],active);
+   if(!active())return;
    reveal=r.draws.map(id=>({id}));
   }else {selected=0;reveal=null;U.toast(k==='equip'?'เปลี่ยนแล้ว':'รับรางวัลแล้ว')}
   if(document.querySelector('.fair'))show(page);
- }catch{U.toast('ตรวจประวัติก่อนลองใหม่')}finally{busy=false}
+ }catch{U.toast('ตรวจประวัติก่อนลองใหม่')}finally{
+  if(root?.isConnected){
+   root.classList.remove('charging','rolling');
+   root.querySelector('[data-f=winter8]').disabled=false;
+   root.querySelector('.skipSpin')?.remove();
+  }
+  busy=false;
+ }
 }
 export function localRods(){
  island=islands.findIndex(a=>a[3]===harbor.id);
