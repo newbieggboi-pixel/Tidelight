@@ -37,6 +37,10 @@ export const RODS = [
   special('rainbow','คันเมฆสายรุ้ง','legendary',11,33000,'เมฆก้อนกลมกับแถบรุ้ง','ฟ้าเปิด','ตัดโทษแรงดึงจากอากาศเลวร้าย'),
   special('lilyfrog','คันกบบัว','epic',5,0,'เพื่อนตัวจิ๋วบนใบบัว','บึงบ้านเกิด','แรงสู้ที่บึง +60%','ลุงสาย'),
   special('sailwind','คันใบเรือแดง','legendary',16,69000,'ใบเรือรับลม','ตามลม','แรงสู้ +55% ตอนฝนตกหรือพายุ'),
+  {id:'auroraPole',item:6,event:'limited',name:'เบ็ดแสงเหนือ',rarity:'legendary',power:22,
+   passive:{id:'polarLight',name:'แสงเหนือ',desc:'แรงสู้ +6% · โอกาสออโรรา ×2'}},
+  {id:'christmasPole',item:8,event:'limited',name:'เบ็ดคริสมาส',rarity:'mythic',power:36,
+   passive:{id:'winterTide',name:'จังหวะหิมะ',desc:'แรงสู้ +12% · พิกัด +25% · โอกาสผลึกน้ำแข็ง ×2 · แตะสลับดึงและพัก'}},
 ];
 export const ROD = Object.fromEntries(RODS.map((r, i) => [r.id, Object.assign(r, { i })]));
 // เควสเบ็ดของมาริน: ทำทีละขั้นตามลำดับ

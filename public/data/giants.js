@@ -15,13 +15,13 @@ export const limited={
  6:'Legendary · แรงสู้ +6% และเพิ่มโอกาสออโรราเป็นสองเท่า',
  8:'Mythic · แรงสู้ +12% พิกัด +25% และโอกาสผลึกน้ำแข็งสองเท่า · แตะสลับดึงและพัก'
 };
-export const skin=w=>w.includes(8)?8:w.includes(6)?6:0;
-export const capacity=(power,w=[])=>Math.round(8*power**2.25*(skin(w)===8?1.25:1)*(w.includes(1)?1.08:1));
+export const rodItem=w=>w.includes(8)?8:w.includes(6)?6:0;
+export const capacity=(power,w=[])=>Math.round(8*power**2.25*(rodItem(w)===8?1.25:1)*(w.includes(1)?1.08:1));
 export function mutation(u,env,rod,w=[]) {
  const chances=[
-  ['aurora',env.aurora,.004,skin(w)===6,0],
+  ['aurora',env.aurora,.004,rodItem(w)===6,0],
   ['bolt',env.storm,.01,false,0],
-  ['frost',env.winter,.012,skin(w)===8,w.includes(3)?.01:0],
+  ['frost',env.winter,.012,rodItem(w)===8,w.includes(3)?.01:0],
   ['glow',env.night,.02,false,w.includes(2)?.01:0],
   ['gold',true,.008,false,w.includes(4)?.005:0]
  ];

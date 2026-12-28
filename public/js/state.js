@@ -12,7 +12,7 @@ export function clean(o) {                                   // เซฟจา�
   s.hunt = [1,2].includes(o.hunt) ? o.hunt : 0;
   s.t = num(o.t, 0, 0, 1e15); s.name = String(o.name || '').slice(0, 24); s.coins = Math.floor(num(o.coins, 0, 0, 1e12)); s.day = Math.floor(num(o.day, 1, 1)); s.min = num(o.min, 420, 0, 1439.9);
   for (const k in s.gear) s.gear[k] = Math.floor(num(o.gear?.[k], 0, 0, GEAR[k].lv.length - 1));
-  const own = Array.isArray(o.rods) ? o.rods : RODS.slice(0, 1 + Math.floor(num(o.gear?.rod, 0, 0, 4))).map(r => r.id); s.rods = RODS.filter(r => r.id === 'bamboo' || own.includes(r.id)).map(r => r.id); s.rod = s.rods.includes(o.rod) ? o.rod : s.rods.reduce((a, b) => ROD[b].power > ROD[a].power ? b : a);
+  const own = Array.isArray(o.rods) ? o.rods : RODS.slice(0, 1 + Math.floor(num(o.gear?.rod, 0, 0, 4))).map(r => r.id); s.rods = RODS.filter(r => r.id === 'bamboo' || (!r.item && own.includes(r.id))).map(r => r.id); s.rod = s.rods.includes(o.rod) ? o.rod : s.rods.reduce((a, b) => ROD[b].power > ROD[a].power ? b : a);
   s.baits = {}; for (const k in BAITS) if (k !== 'worm') s.baits[k] = Math.floor(num(o.baits?.[k], 0, 0, 1e9));
   s.bait = BAITS[o.bait] && (o.bait === 'worm' || s.baits[o.bait]) ? o.bait : 'worm';
   s.box = (Array.isArray(o.box) ? o.box : []).filter(f => FISH_BY_ID[f?.id]).slice(0, 110).map(f => ({ id: f.id, ...trait(f.mu), s: num(f.s, 1, .3, 3) }));
@@ -33,7 +33,15 @@ export function clean(o) {                                   // เซฟจา�
 }
 export function setState(o) { S = clean(o); }
 export const SIM = { on: false, f: null, o: null, log: [], from: 0 }; export function swap(s) { S = s; }          // โหมดจำลองของแอดมิน (js/sim.js)
-export const g = k => k === 'rod' ? ROD[S.rod] : GEAR[k].lv[S.gear[k]];
+import {costume} from './collection.js';
+import {rodItem} from '../data/giants.js';
+// Save retains the last conventional rod for offline play. Only signed-in cast
+// equipment can select a prize rod. Never import a prize from save.rods.
+export function activeRod(w=costume.worn){
+  const item=rodItem(w);
+  return item===8?ROD.christmasPole:item===6?ROD.auroraPole:ROD[S.rod];
+}
+export const g = k => k === 'rod' ? activeRod() : GEAR[k].lv[S.gear[k]];
 // ---------- เลเวลและ EXP
 const XR = { common: 6, uncommon: 10, rare: 20, epic: 45, legendary: 110, mythic: 220 };
 export const latest = () => ZONES.filter(z => S.zones.includes(z.id)).at(-1).id;                 // ด่านหลักล่าสุดที่ปลดล็อก
@@ -45,19 +53,19 @@ export function give(id) { if (S.own.includes(id)) return false; S.own.push(id);
 // ---------- โบนัสรวม: ของแต่ง + พรประจำเที่ยว + เลเวล
 export const T = { on: false, boons: [] };                                                      // เที่ยวปัจจุบัน (ดู js/trip.js)
 export const N = { on: false, own: null, power: 0, mates: 0, zones: [] };                        // ห้องเพื่อน (ดู js/net.js)
-export function mod(k) { let v = 0; for (const s in S.wear) { const d = DECO_BY[S.wear[s]]; if (d) v += d.st[k] || 0; } if (T.on) { for (const b of T.boons) v += BOON[b].st?.[k] || 0; v += T.st?.[k] || 0; } if (k === 'rare') { if (has('owl') && phase() === 'night') v += 30; } if (k === 'xp' && pas('sweet')) v += 20; if (k === 'notice' && pas('sweet')) v += 50; return v; }
+export function mod(k,w) { let v = 0; for (const s in S.wear) { const d = DECO_BY[S.wear[s]]; if (d) v += d.st[k] || 0; } if (T.on) { for (const b of T.boons) v += BOON[b].st?.[k] || 0; v += T.st?.[k] || 0; } if (k === 'rare') { if (has('owl') && phase() === 'night') v += 30; } if (k === 'xp' && pas('sweet',w)) v += 20; if (k === 'notice' && pas('sweet',w)) v += 50; return v; }
 export const has = id => Object.values(S.wear).some(w => DECO_BY[w]?.ps === id) || T.on && T.boons.some(b => BOON[b].ps === id);
-export const pas = id => ROD[S.rod].passive?.id === id || has(id);
-export const passives = () => new Set([ROD[S.rod].passive?.id, ...Object.values(S.wear).map(w => DECO_BY[w]?.ps), ...(T.on ? T.boons.map(b => BOON[b].ps) : [])].filter(Boolean));
-export const rodPower = r => r.scale ? Math.max(r.power, Math.round(r.scale * Math.max(...S.rods.map(i => ROD[i]).filter(q => !q.scale).map(q => q.power)) * 10) / 10) : r.power;
-export const power = (zone = S.zone) => { const p = rodPower(ROD[S.rod]) * (1 + .01 * (level().l - 1)) * (1 + mod('power') / 100) * (pas('moon') && phase() === 'night' ? 1.45 : 1); return !S.zones.includes(zone) && zone !== 'xmas' ? Math.max(p, .55 * N.power) : p; };
+export const pas = (id,w) => activeRod(w).passive?.id === id || has(id);
+export const passives = w => new Set([activeRod(w).passive?.id, ...Object.values(S.wear).map(w => DECO_BY[w]?.ps), ...(T.on ? T.boons.map(b => BOON[b].ps) : [])].filter(Boolean));
+export const rodPower = r => r.scale ? Math.max(r.power, Math.round(r.scale * Math.max(...S.rods.map(i => ROD[i]).filter(q => !q.scale&&!q.item).map(q => q.power)) * 10) / 10) : r.power;
+export const power = (zone = S.zone,w) => { const p = rodPower(activeRod(w)) * (1 + .01 * (level().l - 1)) * (1 + mod('power') / 100) * (pas('moon',w) && phase() === 'night' ? 1.45 : 1); return !S.zones.includes(zone) && zone !== 'xmas' ? Math.max(p, .55 * N.power) : p; };
 export const speed = () => Math.max(S.zone === 'xmas' ? 76 : !S.zones.includes(S.zone) ? 110 : 0, g('reel').speed) * (1 + mod('reel') / 100);
 export const tough = () => Math.max(S.zones.includes(S.zone) ? 1 : S.zone === 'xmas' ? 1.5 : 2.4, g('line').tough) * (1 + mod('tough') / 100);
 // ---------- โบนัสเล่นกับเพื่อน (นับคนที่ออนไลน์ในห้องจริง)
 export const mateXp = () => [1, 1.5, 1.75, 2][Math.min(3, N.on ? N.mates : 0)], mateCoin = () => [1, 1.25, 1.35, 1.5][Math.min(3, N.on ? N.mates : 0)];
 // ---------- บอส
 export const bossReady = z => (S.bm[z] || 0) >= BOSS_NEED;
-export const bossPull = b => b.zone === 'xmas' ? b.fight.pull * power('xmas') : b.fight.pull, bossNeed = b => b.need || Math.round(power('xmas') * 10) / 10;
+export const bossPull = (b,w) => b.zone === 'xmas' ? b.fight.pull * power('xmas',w) : b.fight.pull, bossNeed = b => b.need || Math.round(power('xmas') * 10) / 10;
 export const bossCoins = b => b.coins || Math.round(ZN[latest()][1] * 30);
 export function bossEnd(b, win, sec) { if (!win) { S.bm[b.zone] = BOSS_RETRY; return null; } S.bm[b.zone] = 0; const first = !S.boss[b.id], o = S.boss[b.id] ||= { n: 0, t: 9999 }; o.n++; o.t = Math.min(o.t, Math.round(sec)); const c = Math.round(bossCoins(b) * (first ? 1 : .4)); S.coins += c; S.st.earned += c; return { first, coins: c, deco: give(b.deco) ? b.deco : null, best: o.t, xp: Math.round(260 * (1 + .8 * ZN[b.zone][2]) * (first ? 1 : .5)) }; }
 export const unlocked = id => S.st.caught >= OPEN_N[id];                                            // ปุ่มนี้เปิดให้ผู้เล่นหรือยัง

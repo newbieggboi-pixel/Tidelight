@@ -2,7 +2,7 @@ import {prizeURL,sprite} from './winterArt.js';
 import {sfx} from './audio.js';
 import {limited} from '../data/giants.js';
 import {ports,ROD,ROD_QUESTS} from '../data/rods.js';
-import {S,rodQuestState,rodPower,unlocked,season,weatherId} from './state.js';
+import {S,activeRod,rodQuestState,rodPower,unlocked,season,weatherId} from './state.js';
 import {F} from './fishing.js';
 import * as U from './ui.js';
 import * as SV from './save.js';
@@ -67,7 +67,7 @@ function tackle(){
   const r=ROD[id],own=S.rods.includes(id),q=r.event&&!own?rodQuestState(id):null;
   const step=q&&(q.open?ROD_QUESTS[id][0]:q.st);
   const button=(label,a,disabled=false)=>`<button class="btn" data-a="${a}" data-v="${id}" ${disabled?'disabled':''}>${label}</button>`;
-  const action=own?button(S.rod===id?'ใช้อยู่':'เลือกใช้','requip',S.rod===id):
+  const action=own?button(activeRod().id===id?'ใช้อยู่':'เลือกใช้','requip',activeRod().id===id):
     !S.zones.includes(port.zone)?btn('ดูทางปลดล็อก','map'):
     q?q.open?button('รับเควส','rqgo'):button(q.ready?'ส่งเควส':q.have+'/'+step.need,'rqnext',!q.ready):
     button(U.fmtN(r.cost)+' เหรียญ','rbuy',S.coins<r.cost||!unlocked('shop'));
@@ -313,6 +313,7 @@ async function action(k,v){
  if(!safe()||!data||user!==SV.cloud.code)return U.toast('เชื่อมต่อเพื่อใช้ของเทศกาล');
  busy=true;
  const code=user,seq=data.seq,token=request;
+ if(k==='equip'&&F.on&&F.phase!=='idle'){busy=false;return U.toast('เก็บสายก่อนเปลี่ยนอุปกรณ์')}
  const root=k==='winter8'?document.querySelector('.winter.tab4'):null;
  const active=()=>root?.isConnected&&token===request&&user===code&&SV.cloud.code===code&&!SV.clash;
  if(root){
@@ -344,6 +345,18 @@ async function action(k,v){
 export function localRods(){
  island=islands.findIndex(a=>a[3]===harbor.id);
  U.open(tackle);
+}
+export async function unequipItems(ids){
+ const code=SV.cloud.code;
+ for(const id of ids){
+   if(!id||!costume.worn.includes(id))continue;
+   if(!code||SV.cloud.code!==code||!safe()||busy||!festivalSnapshot()||F.on&&F.phase!=='idle'){
+     U.toast('กลับท่าและเชื่อมต่อก่อนเปลี่ยนอุปกรณ์');return false;
+   }
+   await action('equip',String(id));
+   if(code!==SV.cloud.code||costume.worn.includes(id))return false;
+ }
+ return true;
 }
 export function install(arrive){
  dockAt=arrive;

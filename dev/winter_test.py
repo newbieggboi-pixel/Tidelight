@@ -156,15 +156,15 @@ with sync_playwright() as pw:
   return cv.toDataURL()===document.querySelector('#captain').toDataURL()
  }""")
  p.tap('[data-a=close]');shot('port')
- p.tap('#bBag');p.tap('[data-bag="3"]')
- assert p.locator('[data-collection] .bagRow.using').count()==5
- assert 'กิ๊บไข่มุก' in p.inner_text('[data-collection]')
+ p.tap('#bBag')
+ assert 'กิ๊บไข่มุก' in p.inner_text('.bag')
+ assert any('เบ็ดคริสมาส' in t for t in p.locator('.bag .bagRow.using').all_inner_texts())
  p.tap('[data-a=close]')
  p.evaluate("dev.U.open(dev.U2.wearView)")
- p.tap('[data-a=ws][data-v=winter]')
- for item in [1,3]:
-  assert p.inner_text(f'[data-f=equip][data-v="{item}"]')=='ถอด'
- p.tap('[data-a=ws][data-v=look]')
+ assert not p.locator('[data-a=ws][data-v=winter]').count()
+ for tab,item in [('top',1),('hat',3)]:
+  p.tap(f'[data-a=lt][data-v={tab}]')
+  assert p.locator(f'[data-f=equip][data-v="{item}"]').get_attribute('aria-pressed')=='true'
  p.wait_for_selector('#lkc');shot('front')
  for i in range(3):
   p.tap('[data-a=rotate]');shot('angle'+str(i))

@@ -1,6 +1,6 @@
 import {trait} from '../data/giants.js';
 import {celebrations} from '../data/fair.js';
-import * as Fair from './fair.js?v=35';
+import * as Fair from './fair.js?v=36';
 import {openBag} from './inventory.js';
 import {installProfile,portrait} from "./profile.js";
 import {costume} from './collection.js';
@@ -79,8 +79,8 @@ listen({
   caught: c => {
     const d = S.dex[c.id], isNew = !d, isRec = d && c.s > d.s, f = FISH_BY_ID[c.id], p = price(c.id, c.s), lines = [], bonus = isNew ? Math.round(p * .6) + 10 : 0; if(F.trace.contest)lines.push(Fair.festivalFish(F.contest-1)+celebrations[F.contest-1][2]+' · รอเซิร์ฟเวอร์ยืนยัน'); if(F.trace.signal) lines.push('<b class="rbl">กลีบเรืองแสง '+S.legends.petals.length+'/3 · เปิดสมุดเพื่อตามรอยต่อ</b>'); if(F.trace.hunt==='carrier') lines.push('<b class="rbl">พบแหวนทอง! เปิดเมนูเหยื่อเพื่อเกี่ยวแหวน</b>');
     let cash = 0; S.dex[c.id] = { n: (d?.n || 0) + 1, s: Math.max(d?.s || 0, c.s) }; S.st.caught++; if (SIM.on) lines.push('โหมดจำลอง · ไม่ได้ของจริง'); else BT.caught();
-    const pay = (n, t) => { n = Math.max(1, Math.round(n)); cash += n; lines.push(`${t} +${n.toLocaleString('en-US')}`); }; if (bonus) pay(bonus, 'โบนัสค้นพบ'); if (mod('cash')) pay(p * mod('cash') / 100, 'พรนักสะสม'); if (has('paw')) pay(p * .08, 'แมวคาบเหรียญ'); if (has('santa') && S.st.caught % 5 === 0) pay(p, 'ถุงของขวัญ'); if (catchBonus(F.ticket).gift) pay(p, 'ของขวัญจากคันดาว');
-    const x = Math.round(xpOf(f) * (isNew ? 1.6 : 1) * (1 + mod('xp') / 100) * mateXp()); lines.push(`EXP +${x}${mateXp() > 1 ? ` (เล่นกับเพื่อน ×${mateXp()})` : ''}`); const rb = RUBY_FISH[f.rarity] ? RUBY_FISH[f.rarity]+catchBonus(F.ticket).ruby : 0; if (rb) lines.unshift(`<b class="rbl">รูบี้ +${rb}</b>`); S.coins += cash; S.st.earned += cash; T.xp += x; if (isNew) T.news++; TR.caught(c, f, cash);
+    const pay = (n, t) => { n = Math.max(1, Math.round(n)); cash += n; lines.push(`${t} +${n.toLocaleString('en-US')}`); }; if (bonus) pay(bonus, 'โบนัสค้นพบ'); if (mod('cash')) pay(p * mod('cash') / 100, 'พรนักสะสม'); if (has('paw')) pay(p * .08, 'แมวคาบเหรียญ'); if (has('santa') && S.st.caught % 5 === 0) pay(p, 'ถุงของขวัญ'); if (catchBonus(F.ticket,F.worn).gift) pay(p, 'ของขวัญจากคันดาว');
+    const x = Math.round(xpOf(f) * (isNew ? 1.6 : 1) * (1 + mod('xp') / 100) * mateXp()); lines.push(`EXP +${x}${mateXp() > 1 ? ` (เล่นกับเพื่อน ×${mateXp()})` : ''}`); const rb = RUBY_FISH[f.rarity] ? RUBY_FISH[f.rarity]+catchBonus(F.ticket,F.worn).ruby : 0; if (rb) lines.unshift(`<b class="rbl">รูบี้ +${rb}</b>`); S.coins += cash; S.st.earned += cash; T.xp += x; if (isNew) T.news++; TR.caught(c, f, cash);
     const z = F.z.id; if (z === 'xmas') { const o = ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(f.rarity); S.xq.c++; if (o > 1) S.xq.r++; if (o > 2) S.xq.e++; } const r0 = bossReady(z); S.bm[z] = Math.min(12, (S.bm[z] || 0) + (has('royal') ? 2 : 1)); if (!SIM.on && !r0 && bossReady(z)) U.toast('บอสของโซนนี้รู้ตัวแล้ว กด “ท้าบอส” ได้เลย');
     questCatch(c.id, isRec, isNew); const rq = rodQuestCatch(c.id); (['epic', 'legendary', 'mythic'].includes(f.rarity) || isNew ? sfx.epic : sfx.win)(); NT.caught(c.id, c.s); SV.save(); if(F.trace.hunt) SV.flush(true); const done = S.quests.filter(q => q.type !== 'deliver' && q.have >= q.need && !q.told); rq.forEach(k => U.toast('เควส' + ROD[k].name + 'ครบขั้นแล้ว · กลับไปหา' + (ROD[k].npc||'มาริน'))); done.forEach(q => { q.told = 1; U.toast('เควสสำเร็จ กลับไปรับรางวัลที่ท่าเรือ'); });
     setTimeout(() => { if (!SV.clash && F.caught === c) { U.catchCard(c, { isNew, isRec, lines, twin: c.twin }); grow(gainXp(x)); U.hud(); } }, 420);

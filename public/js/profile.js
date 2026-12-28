@@ -1,3 +1,4 @@
+import {festivalSnapshot} from './fair.js?v=36';
 import {S,level,kg,fmtKg,tank,unlocked} from './state.js';
 import {ALLZ} from '../data/zones.js';
 import {BOSS_OF} from '../data/bosses.js';
@@ -28,7 +29,7 @@ function profile(){
  const lv=level(), ids=Object.keys(S.dex),best=ids.map(id=>[id,kg(id,S.dex[id].s)]).sort((a,b)=>b[1]-a[1])[0];
  const zones=ALLZ.filter(z=>tank(z.id).length||S.boss[BOSS_OF[z.id]?.id]);
  if(!zones.some(z=>z.id===zone))zone=zones[0]?.id||'pond';
- const stats=[['ตกได้',fmtN(S.st.caught)+' ตัว'],['พบปลา',ids.length+' / '+FISH.length],['สะสมเบ็ด',S.rods.length+' คัน'],['ชนะบอส',Object.keys(S.boss).length+' ชนิด'],['Mythic',(S.legends.won.length+Number(S.hunt===2))+' / 6'],['เกาะที่เปิด',S.zones.filter(z=>z!=='trench'&&z!=='xmas').length+' / 5']];
+ const stats=[['ตกได้',fmtN(S.st.caught)+' ตัว'],['พบปลา',ids.length+' / '+FISH.length],['สะสมเบ็ด',(S.rods.length+[6,8].filter(id=>festivalSnapshot()?.owned.includes(id)).length)+' คัน'],['ชนะบอส',Object.keys(S.boss).length+' ชนิด'],['Mythic',(S.legends.won.length+Number(S.hunt===2))+' / 6'],['เกาะที่เปิด',S.zones.filter(z=>z!=='trench'&&z!=='xmas').length+' / 5']];
  frame('โปรไฟล์ของฉัน',`<div class="myProfile">
  <div class="myLook"><canvas id="myAvatar"></canvas><b>${esc(S.name||'นักตกปลา')}</b><div id="myId">${identity()}</div></div>
  <div class="myStats"><div><b>Lv ${lv.l}</b>　${lv.l===60?'สูงสุด':fmtN(lv.have)+' / '+fmtN(lv.need)+' XP'}</div>

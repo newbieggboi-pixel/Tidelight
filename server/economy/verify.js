@@ -140,7 +140,7 @@ function replay(a,db,used) {
   }
   check(end==='land' && c.age+.5>=fight.age,'fight');
   used.push(a.ticket);
-  return [f,fight.age,mu];
+  return [f,fight.age,mu,worn];
 }
 
 function verify(db,input,cursor) {
@@ -194,7 +194,7 @@ function verify(db,input,cursor) {
       case 'lost': S.st.lost++; if (own(BOSS,v) && st.bossReady(BOSS[v].zone)) st.bossEnd(BOSS[v],false,0); break;
       case 'land': {
         check(T.on);
-        const [f,sec,mu]=replay(a,db,used);
+        const [f,sec,mu,worn]=replay(a,db,used);
         meta.landed.push(a.ticket);
         if(a.contest) meta.ranked.push({ticket:a.ticket,zone:T.zone,fish:f.id,grams:Math.max(1,Math.round(st.kg(f.id,a.s)*1000))});
         if(f.hunt) {
@@ -205,7 +205,7 @@ function verify(db,input,cursor) {
         if(a.hunt==='carrier') S.hunt=1;
         if (f.boss) {
           const r=st.bossEnd(f,true,sec);
-          st.gainXp(r.xp*(1+st.mod('xp')/100)*st.mateXp());
+          st.gainXp(r.xp*(1+st.mod('xp',worn)/100)*st.mateXp());
           reward('boss:'+f.id,r.first?RUBY.bossFirst:RUBY.boss);
           break;
         }
@@ -218,7 +218,7 @@ function verify(db,input,cursor) {
         if (st.mod('cash')) earn(Math.max(1,Math.round(p*st.mod('cash')/100)));
         if (st.has('paw')) earn(Math.max(1,Math.round(p*.08)));
         if (st.has('santa') && S.st.caught%5===0) earn(p);
-        const bonus=catchBonus(a.ticket);
+        const bonus=catchBonus(a.ticket,worn);
         if (bonus.gift) earn(p);
         if (f.zone==='xmas') {
           S.xq.c++; if (st.ORDER.indexOf(f.rarity)>=2) S.xq.r++;
@@ -226,7 +226,7 @@ function verify(db,input,cursor) {
         }
         st.questCatch(f.id,d&&a.s>d.s,!d); st.rodQuestCatch(f.id);
         S.bm[f.zone]=Math.min(12,(S.bm[f.zone]||0)+(st.has('royal')?2:1));
-        st.gainXp(st.xpOf(f)*(d?1:1.6)*(1+st.mod('xp')/100)*st.mateXp());
+        st.gainXp(st.xpOf(f)*(d?1:1.6)*(1+st.mod('xp',worn)/100)*st.mateXp());
         const n=RUBY_FISH[f.rarity];
         if (n) reward('fish:'+f.id,n+bonus.ruby);
         meta.catch={id:f.id,s:a.s,...trait(mu),twin:bonus.twin};

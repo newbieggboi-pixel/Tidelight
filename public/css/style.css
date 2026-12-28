@@ -214,3 +214,6 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .cr .pk.hd button{height:auto;min-height:6.35rem;grid-template-rows:4.55rem auto;row-gap:.7rem;align-items:end}
 .cr .pk.hd canvas{height:4.55rem;width:auto;max-width:100%;object-fit:contain}
 .cr .pk.hd span{line-height:1.2;white-space:normal}
+.cr .pk button[data-collection] img{width:4rem;height:4rem;object-fit:contain;align-self:center;image-rendering:pixelated}
+.cr .pk button[data-collection] span{line-height:1.15;white-space:normal}
+.bagRow .prizeSprite{max-width:100%}

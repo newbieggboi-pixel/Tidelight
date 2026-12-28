@@ -266,6 +266,6 @@ function fightStep(dt) {
     S.hunt=1;
   }
   if (out === 'land' && q.s.boss) { F.fish = F.fish.filter(e => e !== q); splash(q.x, true); F.phase = 'card'; F.press = false; F.boss = null; F.ff = null; const a = f.age; F.fight = null; record('land',null,F.trace); on.bossWin?.(q.s, a); return; }
-  if (out === 'land') { F.fish = F.fish.filter(e => e !== q); splash(q.x, q.sz > 1.1 || k.pull > 2); F.phase = 'card'; F.press = false; F.caught = { id: q.s.id, s: q.sz, ...trait(q.mu), twin: catchBonus(F.ticket).twin }; record('land',null,F.trace); on.caught?.(F.caught); }
+  if (out === 'land') { F.fish = F.fish.filter(e => e !== q); splash(q.x, q.sz > 1.1 || k.pull > 2); F.phase = 'card'; F.press = false; F.caught = { id: q.s.id, s: q.sz, ...trait(q.mu), twin: catchBonus(F.ticket,F.worn).twin }; record('land',null,F.trace); on.caught?.(F.caught); }
   else if (out) { q.mode = 'flee'; q.dir = 1; q.life = 2; S.st.lost++; F.phase = 'back'; F.ff = null; F.fight = null; if (out === 'snap') { F.shake = 1; sfx.snap(); } else sfx.lost(); if (q.s.boss) bossGone(out); else { on.lost?.(out, q); if(q.s.legend && !has('nobait')) record('bait',F.signal.bait); if(q.s.legend) on.huntHint?.('ร่องรอยยังอยู่ โยนซ้ำได้เลย'); if(q.mark==='keeper') on.huntHint?.('แหวนยังอยู่ โยนซ้ำที่ 115 ม. ได้เลย'); } }
 }

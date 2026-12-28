@@ -21,8 +21,8 @@ with sync_playwright() as pw:
  await A.loadAll();
  const C=await import('/js/collection.js'),B=await import('/js/holidayBoat.js'),Z=await import('/data/zones.js');
  const results={};
- // Old brim rows are relative to crown 10. The new crown starts two rows lower.
- const headOffset=2;
+ // Old brim rows are relative to crown 10. Keep the reference anchor.
+ const headOffset=0;
  const list=(n,cb)=>Array.from({length:n},(_,i)=>cb(i));
  const look={3:5,4:3,5:8,7:0,12:0};
  function render(mods={},w={hat:'straw'},pose=4,f=0){
@@ -104,10 +104,10 @@ with sync_playwright() as pw:
        const body=pixels(av,outfit,pose,f);
        frames++;
        if(pose===6)continue;
-       for(const y of [51,52]){
+       for(const y of [49,50,51,52]){
          const loc=(6+V.bob(pose,f)+y)*96+47;
          const rgb=Array.from(new Uint8Array(body.buffer,loc*4,3),v=>v.toString(16).padStart(2,'0')).join('');
-         check(rgb===D.SKIN[av[0]].c[y===51?1:2].toLowerCase(),'winter collar',hat,pose,f,y);
+         check(rgb===D.SKIN[av[0]].c[y===49?1:2].toLowerCase(),'winter collar',hat,pose,f,y);
        }
      }
    }
