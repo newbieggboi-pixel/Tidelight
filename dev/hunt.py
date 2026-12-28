@@ -10,7 +10,7 @@ if (os.getenv('DATABASE_URL',DB)!=DB or 'local-dev' not in urlopen(URL+'data/con
 uid='qa'+secrets.token_hex(5)
 code,login=seed(uid)
 check('short line cannot request special encounter',rpc('hunt_cast',code=code,kind='carrier') is None)
-sql(f"""update game.players set rev=rev+1,save=save||'{{"min":600,"gear":{{"line":2,"reel":4}},"baits":{{"dough":3}}}}'
+sql(f"""update game.players set rev=rev+1,save=save||'{{"min":600,"gear":{{"line":2,"reel":4}},"baits":{{"dough":3}},"rods":["bamboo","sun","cosmos"],"rod":"cosmos","xp":200000}}'
  where id=(select player from game.creds where uname='{uid}')""")
 check('no guardian ticket before ring',rpc('hunt_cast',code=code,kind='keeper') is None)
 check('client cannot unlock hunt',apply(call(code,load(code)['rev'],[],save={'hunt':2}))['save']['hunt']==0)
@@ -31,7 +31,7 @@ def play(lose=False):
         else if(f.phase==='fight'){
           if(lose)hold(true);
           else if(c?.k==='mash'){if(performance.now()-last>65){hold(!pressed);last=performance.now()}}
-          else hold(c?c.k==='hold':f.fight.T<63);
+          else hold(c?c.k==='hold':f.fight.mode==='burst'?f.fight.T<40:f.fight.T<63);
         } else hold(false);
         requestAnimationFrame(loop)
       };

@@ -86,7 +86,7 @@ function replay(a,db,used) {
       check(f.id===flowers[sig.bait],'cast');
       if(!st.has('nobait')) bait(sig.bait,-1);
       S.legends.petals.push(f.id);
-    } else check(f===l,'cast');
+    } else { check(f===l,'cast'); if(!st.has('nobait')) bait(sig.bait,-1); }
     c={...raw,zone:l.zone};
   } else if(a.hunt || f?.hunt) {
     check(raw && raw.zone==='pond:'+a.hunt && st.g('line').depth>=bottom && a.s===1 && a.d>=500,'cast');

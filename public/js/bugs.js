@@ -1,0 +1,24 @@
+// แจ้งบั๊ก: หน้าผู้เล่น และหน้าอ่านของแอดมิน (โหลดเมื่อเปิดเท่านั้น)
+import { frame, open, redraw, toast, $, view as cur } from './ui.js'; import { S, level } from './state.js'; import { cloud, rpc } from './save.js'; import { esc } from './ui2.js'; import { when } from './shop.js'; import { sfx } from './audio.js'; import { ZONE } from '../data/zones.js'; import { ROD } from '../data/rods.js';
+let tx = '', msg = '', busy = false, sent = false, place = '', D = null, all = false, err = '';
+const model = () => { const u = navigator.userAgent, m = /\(([^)]+)\)/.exec(u)?.[1] || u, b = /(SamsungBrowser|Firefox|CriOS|EdgA?|OPR|Chrome|Version)\/([\d]+)/.exec(u); return `${m.replace(/Linux; |; wv/g, '')} · ${b ? b[1] + ' ' + b[2] : ''}`; };
+const info = () => ({ ver: document.querySelector('script[src*="main.js"]')?.src.split('?v=')[1] || '', place, device: model(), screen: `${innerWidth}×${innerHeight}`, lv: String(level().l), rod: ROD[S.rod].name, err: window.tlErr || '' });
+const WHY = { short: 'เล่าเพิ่มอีกนิด อย่างน้อย 5 ตัวอักษร', too_many: 'ส่งได้ชั่วโมงละ 5 เรื่อง รอสักครู่แล้วส่งใหม่', no_player: 'ต้องเข้าบัญชีก่อนจึงส่งได้' }, NET = 'ส่งไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง', paint = v => { if (cur === v) redraw(); };
+export function bugView() {
+  if (sent) return frame('แจ้งปัญหา', '<div class="acq"><h3>ส่งแล้ว ขอบคุณครับ</h3><p>ผู้พัฒนาจะอ่านทุกเรื่องที่ส่งเข้ามา</p><button class="btn gd" data-a="close">ปิด</button></div>');
+  const i = info(); frame('แจ้งปัญหา', `<form id="bgf" class="bug"><label for="bgt">เกิดอะไรขึ้น และกำลังทำอะไรอยู่</label><textarea id="bgt" maxlength="500" rows="4" placeholder="เช่น กดขายปลาแล้วปลาไม่หาย"></textarea><p class="bad" role="status">${msg}</p><button type="submit" class="btn gd" ${busy ? 'disabled' : ''}>${busy ? 'กำลังส่ง' : 'ส่งให้ผู้พัฒนา'}</button><p>ส่งไปพร้อมกัน: ชื่อในเกม · ${esc(i.place)} · เลเวล ${i.lv} · ${esc(i.device)} · จอ ${i.screen}${i.err ? ' · ข้อผิดพลาดล่าสุดของเกม' : ''}</p></form>`);
+  $('bgt').value = tx; $('bgt').oninput = e => { tx = e.target.value; }; $('bgf').onsubmit = e => { e.preventDefault(); send(); };
+}
+async function send() {
+  if (busy) return; if (!cloud.code) { msg = WHY.no_player; return paint(bugView); } if (tx.trim().length < 5) { msg = WHY.short; return paint(bugView); } busy = true; msg = ''; paint(bugView);
+  try { const r = await rpc('tl_bug', { p_code: cloud.code, p_text: tx, p_info: info() }); if (r?.ok) { sent = true; tx = ''; sfx.win(); } else { sfx.no(); msg = WHY[r?.why] || NET; } } catch (e) { msg = NET; } busy = false; if (sent && cur !== bugView) toast('ส่งเรื่องแล้ว ขอบคุณครับ'); paint(bugView);
+}
+export function bugsView() {
+  if (!D) return frame('ปัญหาที่ผู้เล่นแจ้ง', `<p>${err || 'กำลังโหลด'}</p>`);
+  frame('ปัญหาที่ผู้เล่นแจ้ง', `<div class="tabs"><button data-a="bgs" data-v="" class="${all ? '' : 'on'}">ยังไม่แก้ ${D.open}</button><button data-a="bgs" data-v="1" class="${all ? 'on' : ''}">แก้แล้ว</button></div>${D.list.map(b => { const i = b.info; return `<div class="card c1 bugc"><p class="bt">${esc(b.txt)}</p><p>${esc(b.name)} · ${when(b.at)} · ${esc(i.place || '')} · เลเวล ${esc(i.lv || '?')} · ${esc(i.rod || '')}</p><p>${esc(i.device || '')} · จอ ${esc(i.screen || '')} · รุ่น ${esc(i.ver || '')}</p>${i.err ? `<p class="bad">${esc(i.err)}</p>` : ''}<div class="f2"><button class="btn b2" data-a="bgc" data-v="${b.id}">คัดลอก</button><button class="btn gd" data-a="bgd" data-v="${b.id}">${b.done ? 'ยังไม่แก้' : 'แก้แล้ว'}</button></div></div>`; }).join('') || `<p>${all ? 'ยังไม่มีเรื่องที่แก้แล้ว' : 'ไม่มีเรื่องค้าง'}</p>`}`);
+}
+async function load() { try { const r = await rpc('tl_admin_bugs', { p_code: cloud.code, p_done: all }); if (r) { D = r; err = ''; } else { D = null; err = 'ต้องล็อกอินด้วยบัญชีแอดมินก่อน'; } } catch (e) { if (D) toast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); else err = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; } paint(bugsView); }
+export const openBug = z => { place = z ? 'อยู่ในด่าน ' + ZONE[z].name : 'อยู่ที่ท่าเรือ'; sent = false; msg = ''; open(bugView); };
+export const openBugs = () => { D = null; err = ''; all = false; open(bugsView); return load(); };
+export const act = { bgs: v => { all = !!v; sfx.tap(); return load(); }, bgd: async v => { if (busy) return; busy = true; try { const b = D.list.find(q => q.id === +v), r = await rpc('tl_bug_done', { p_code: cloud.code, p_id: +v, p_done: !b.done }); if (r?.ok) sfx.buy(); else toast('ทำรายการไม่สำเร็จ'); } catch (e) { toast('เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'); } busy = false; await load(); },
+  bgc: async v => { const b = D.list.find(q => q.id === +v); try { await navigator.clipboard.writeText(`${b.txt}\n${Object.entries(b.info).map(e => e.join(': ')).join('\n')}`); toast('คัดลอกแล้ว ส่งให้คนแก้ได้เลย'); } catch (e) { toast('คัดลอกไม่ได้'); } } };

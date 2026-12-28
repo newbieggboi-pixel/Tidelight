@@ -87,7 +87,7 @@ function swim(f, dt) {
   const nx = f.x + f.dir * (f.w * .5 + 8); if (f.mode === 'swim' && (nx < 24 || nx > F.z.w - 24 || gnd(nx) < f.y + 6 || Math.random() < dt * .05)) f.dir = nx < F.z.bw + 50 ? 1 : nx > F.z.w - 170 ? -1 : -f.dir;
 }
 export const mouth = f => ({ x: f.x + f.dir * (f.w * .5 - 3), y: f.y + (f.s.id === 'horse' ? -f.h * .3 : 1) });
-const pref = f => S.bait==='petal' ? (f.s.id===F.local ? 1.6 : .12) : f.s.bait[S.bait] ?? .04;
+const pref = f => f.s.rarity==='mythic' ? f.s.bait[S.bait] || 0 : S.bait==='petal' ? (f.s.id===F.local ? 1.6 : .12) : f.s.bait[S.bait] ?? .04;
 // ---------- บอส: เรียกมา -> ว่ายเข้าหาเบ็ด -> ตอดหลอกกินเหยื่อ -> กัดจริง
 export function callBoss(b) { for (const f of F.fish) flee(f); const m = meta.fish[b.id], z = F.z, sc = Math.min(1, z.w / 900); const f = { s: b, tier: 1, sz: 1, sc, x: z.w - 60, y: Math.min(z.bed * .55, 420), y0: Math.min(z.bed * .55, 420), dir: -1, v: 0, vy: 0, t: 0, ph: 0, mode: 'swim', life: 9999, al: 0, w: m.box[2] * sc, h: m.box[3] * sc, a: 0, b: z.bed, dash: 0 }; F.fish.push(f); F.boss = { f, b, tries: 3, t: 0 }; F.suitor = null; F.shake = 1; sfx.thunder(); }
 function bossGone(why) { if (!F.boss) return; const b = F.boss.b; F.boss.f.mode = 'flee'; F.boss.f.life = 2; F.boss = null; on.bossLost?.(b, why); }
@@ -159,7 +159,7 @@ export function press() {
     if ((!F.ring || F.boss) && S.box.length >= g('box').cap) { on.full?.(); F.press = false; return; } F.phase = 'charge'; F.power = 0; F.cT = 0; }
   else if (F.phase === 'wait') {
     const q = F.suitor; if (F.lock > 0) return;
-    if (q?.mode === 'bite') { F.suitor = null; if(!q.mark) useBait(); const t = tip(), d = F.racing ? fightDistance : Math.hypot(F.hook.x - t.x, (F.hook.y - 6) * (F.z.fk || 1)) + 10; const gear=fightGear(q.s);
+    if (q?.mode === 'bite') { F.suitor = null; if(!q.mark) useBait(); else if(q.s.legend && !has('nobait') && --S.baits[S.bait]<=0) { on.noBait?.(S.bait); S.bait='worm'; } const t = tip(), d = F.racing ? fightDistance : Math.hypot(F.hook.x - t.x, (F.hook.y - 6) * (F.z.fk || 1)) + 10; const gear=fightGear(q.s);
       F.trace={contest:F.racing,hunt:q.mark==='contest'?undefined:q.mark,signal:F.signal?{...F.signal,still:F.huntWait}:undefined,id:q.s.id,s:q.sz,d,ticket:F.ticket,frames:[],spawnDay:q.spawnDay,spawnMin:q.spawnMin,hookDay:S.day,hookMin:S.min,partyPower:N.power};
       F.fight = newFight(q.s,q.sz,gear,d,fightRandom(F.ticket)); F.fight.ext = true; F.ff = q; F.f0 = { x: F.hook.x, y: F.hook.y }; F.off = { x: 0, y: 0 }; F.phase = 'fight'; F.bob = 0; q.mode = 'fight'; sfx.hook(); on.hook?.(q); }
     else if (q && ['nib', 'back', 'fake'].includes(q.mode)) { spook(q); F.suitor = null; F.lock = .5; on.early?.(); sfx.lost(); }
@@ -226,5 +226,5 @@ function fightStep(dt) {
   }
   if (out === 'land' && q.s.boss) { F.fish = F.fish.filter(e => e !== q); splash(q.x, true); F.phase = 'card'; F.press = false; F.boss = null; F.ff = null; const a = f.age; F.fight = null; record('land',null,F.trace); on.bossWin?.(q.s, a); return; }
   if (out === 'land') { F.fish = F.fish.filter(e => e !== q); splash(q.x, q.sz > 1.1 || k.pull > 2); F.phase = 'card'; F.press = false; F.caught = { id: q.s.id, s: q.sz, twin: catchBonus(F.ticket).twin }; record('land',null,F.trace); on.caught?.(F.caught); }
-  else if (out) { q.mode = 'flee'; q.dir = 1; q.life = 2; S.st.lost++; F.phase = 'back'; F.ff = null; F.fight = null; if (out === 'snap') { F.shake = 1; sfx.snap(); } else sfx.lost(); if (q.s.boss) bossGone(out); else { on.lost?.(out, q); if(q.s.legend) on.huntHint?.('ร่องรอยยังอยู่ โยนซ้ำได้เลย'); if(q.mark==='keeper') on.huntHint?.('แหวนยังอยู่ โยนซ้ำที่ 115 ม. ได้เลย'); } }
+  else if (out) { q.mode = 'flee'; q.dir = 1; q.life = 2; S.st.lost++; F.phase = 'back'; F.ff = null; F.fight = null; if (out === 'snap') { F.shake = 1; sfx.snap(); } else sfx.lost(); if (q.s.boss) bossGone(out); else { on.lost?.(out, q); if(q.s.legend && !has('nobait')) record('bait',F.signal.bait); if(q.s.legend) on.huntHint?.('ร่องรอยยังอยู่ โยนซ้ำได้เลย'); if(q.mark==='keeper') on.huntHint?.('แหวนยังอยู่ โยนซ้ำที่ 115 ม. ได้เลย'); } }
 }

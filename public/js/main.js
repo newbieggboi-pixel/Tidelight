@@ -130,6 +130,7 @@ function fishHud() {
 }
 let sT = 0; const RN = { rain: .05, storm: .1 }; R.onThunder.f = () => sfx.thunder();
 function news() { const e = events(F.z.id).map(e => e.id).join(); if (evk !== null && e !== evk) for (const q of events(F.z.id)) if (!evk.includes(q.id)) U.toast(q.name + '! ' + q.desc); evk = e; }
+for (const k of ['error', 'unhandledrejection']) addEventListener(k, e => { const x = e.error || e.reason; window.tlErr = String(x?.stack || x?.message || e.message || '').replace(/https?:\/\/[^/\s]+/g, '').slice(0, 300); });          // แนบไปกับการแจ้งบั๊ก
 function frame(ts) {
   requestAnimationFrame(frame); if (!ready) return; const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts; t += dt; msgT -= dt; const pause = U.isOpen() || SV.clash || SV.trading;
   if (mode === 'fish') {

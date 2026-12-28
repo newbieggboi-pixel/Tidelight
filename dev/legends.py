@@ -19,7 +19,7 @@ def play(target):
         if(['idle','card','back'].includes(f.phase)){hold(false);return}
         if(f.phase==='charge')hold(f.power<(aim(target,f.t)??.55));
         else if(f.phase==='wait')hold(f.suitor?.mode==='bite');
-        else if(f.phase==='fight')hold(c?c.k==='hold':f.fight.T<64);
+        else if(f.phase==='fight')hold(c?c.k==='hold':f.fight.mode==='burst'?f.fight.T<40:f.fight.T<64);
         else hold(false);
         requestAnimationFrame(loop)
       };
@@ -38,7 +38,7 @@ def run(z,day,minute,target):
     global p
     uid='qa'+secrets.token_hex(5)
     code,login=seed(uid)
-    fixture=dict(day=day,min=minute,gear=dict(line=8,reel=6,sonar=3,box=3),baits=dict(dough=3,shrimp=3,glow=3),
+    fixture=dict(day=day,min=minute,gear=dict(line=8,reel=6,sonar=3,box=3),baits=dict(dough=3,shrimp=3,glow=3,star=3,squid=3,abyss=3),rods=['bamboo','sun','cosmos'],rod='cosmos',xp=200000,
                  zones=['pond',z],hunt=2)
     assert rpc('legend_cast',code=code,kind=target) is None
     sql(f"""update game.players set rev=rev+1,save=save||'{json.dumps(fixture)}'
@@ -71,10 +71,15 @@ def run(z,day,minute,target):
                 p.tap('[data-a=keep]');assert p.evaluate('dev.SV.push()')
                 s=load(code)['save']
                 check('earned '+fish,fish in s['legends']['petals'] and s['baits'][bait]==2)
+        treat=dict(tidebloom='star',volteel='squid',frosttitan='star',moonveil='abyss',wreckking='abyss')[target]
+        p.tap('#bBait');p.tap('[data-b=worm]');p.tap('#bBook');p.tap('[data-a=huntlog]')
+        check('poor bait refused',p.query_selector('[data-a=track]') is None);p.tap('[data-a=close]')
+        p.tap('#bBait');p.tap('[data-b='+treat+']')
         track();play(target)
         if os.getenv('HUNT_SHOTS'):p.screenshot(path=os.environ['HUNT_SHOTS']+'/'+target+'-card.png')
         p.tap('[data-a=cardok]',timeout=4000);assert p.evaluate('dev.SV.push()')
         s=load(code)['save']
+        check('treat spent',s['baits'][treat]==2)
         check('trophy '+target,s['hunt']==2 and s['legends']['won']==[target] and s['ruby']==108 and s['box'][0]['id']=='minnow')
         check('duplicate rejected',rpc('legend_cast',code=code,kind=target) is None)
         check('no page errors',not errors)

@@ -1,5 +1,5 @@
 // หน้าต่างของระบบรุ่น 3: พิพิธภัณฑ์ ห้องแต่งตัว บอส พรประจำเที่ยว ซานต้า และเล่นกับเพื่อน
-import { legends,byZone,blocked,flowers,targetDepth } from '../data/legends.js';
+import { legends,byZone,blocked,flowers,targetDepth,budding,treats } from '../data/legends.js';
 import { BAITS } from '../data/gear.js';
 import { keeper, title, bottom } from '../data/hunt.js';
 import { S, T, N, g, level, mod, has, power, price, kg, fmtKg, tank, steps, tankGift, tankFull, income, rounds, xq, give, latest, base, bossReady, bossNeed, bossCoins, rodPower, mateXp, mateCoin } from './state.js'; import { FISH, FISH_BY_ID, RARITY, ZN } from '../data/fish.js'; import { ALLZ, ZONE } from '../data/zones.js'; import { BOSS, BOSS_OF, BOSS_NEED } from '../data/bosses.js'; import { DECO, DECO_BY, SLOTS, STAT, PS } from '../data/deco.js'; import { BOON } from '../data/trip.js'; import { XQ, XMAS } from '../data/xmas.js'; import { ROD } from '../data/rods.js';
@@ -25,7 +25,7 @@ function legendLog(l,card) {
     <div class="card">ฉายา ${l.title}</div><p>${ic('ruby')} รับแล้ว ${RUBY_FISH.mythic} รูบี้ · ครั้งเดียว</p>
     ${card?'<button class="btn b2" data-a="cardok">จัดแสดงแล้ว · ปิด</button>':''}</div></div>`:
     `<div class="sum"><h3>${l.name} · ${depth} ม.</h3>${tag('mythic')}</div>
-    <div class="card"><div><p>${l.hint}</p><b>${clues}</b></div></div>
+    <div class="card"><div><p>${l.hint}</p><b>${clues}</b>${budding(l,S)?'':`<p>กินเฉพาะ <b>${treats[l.id].map(b=>BAITS[b].name).join(' หรือ ')}</b> · แรงเบ็ดแนะนำ ${l.fight.pull} ของคุณ ${power(l.zone).toFixed(1)}</p>`}</div></div>
     <div class="sum"><p>${why||'พลาดแล้วลองซ้ำได้'}</p>
     ${active||!why?`<button class="btn b2" data-a="track">${active?'หยุดตามรอย':'ตามรอย'}</button>`:''}</div>`;
   if(card) raw(`<div class="panel"><div class="bd">${body}</div></div>`);
@@ -49,7 +49,7 @@ export function huntLog(card=false,zone=F.on?F.z.id:'pond') {
       ${card?'<button class="btn b2" data-a="cardok">จัดแสดงแล้ว · ปิด</button>':''}
     </div></div>`:`<div class="sum"><p>บึงริมหมู่บ้าน · บันทึก ${S.hunt}/2</p>${tag('mythic')}</div>
 
-    <div class="card"><img class="fx" width="42" alt="" src="assets/hunt-ring.png"><div><h3>${ring?'แหวนทองติดครีบ':'รอยทองในบึง'}</h3><p>${hint}</p></div></div>
+    <div class="card"><img class="fx" width="42" alt="" src="assets/hunt-ring.png"><div><h3>${ring?'แหวนทองติดครีบ':'รอยทองในบึง'}</h3><p>${hint}</p>${ring?`<p>แรงเบ็ดแนะนำ ${keeper.fight.pull} ของคุณ ${power('pond').toFixed(1)}</p>`:''}</div></div>
     <div class="sum"><details><summary>ดูคำใบ้เพิ่ม</summary><p>${status}</p></details>
     ${ring && F.on && F.z.id==='pond'?'<button class="btn b2" data-a="ring">เกี่ยวแหวน</button>':''}</div>`;
   if(card) raw(`<div class="panel"><div class="bd">${content}</div></div>`);

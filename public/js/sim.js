@@ -1,15 +1,15 @@
 // โหมดจำลองจับ Mythic (แอดมิน): เล่นบนสำเนาเซฟ ใช้ระบบตอด กัด สู้ ชุดเดียวกับเกมจริง
 // ขณะเปิดอยู่ save.js ไม่บันทึกและไม่ส่งอะไรขึ้นเซิร์ฟเวอร์ จบแล้วสลับเซฟจริงตัวเดิมกลับมา
 import { S, SIM, swap, clean, xpNeed, fishNow, weatherId } from './state.js'; import { F, maxM } from './fishing.js'; import { T } from './state.js';
-import { FISH } from '../data/fish.js'; import { ZONE, ZONES } from '../data/zones.js'; import { RODS } from '../data/rods.js'; import { BAITS } from '../data/gear.js'; import { keeper, bottom } from '../data/hunt.js'; import { legends, blocked, flowers } from '../data/legends.js';
+import { FISH } from '../data/fish.js'; import { ZONE, ZONES } from '../data/zones.js'; import { RODS } from '../data/rods.js'; import { BAITS } from '../data/gear.js'; import { keeper, bottom } from '../data/hunt.js'; import { legends, blocked, flowers, treats } from '../data/legends.js';
 const order = z => ZONES.findIndex(q => q.id === z);
 export const list = [keeper, ...legends, ...FISH.filter(f => f.rarity === 'mythic')].sort((a, b) => order(a.zone) - order(b.zone));      // Mythic ใหม่ในข้อมูลปลาจะขึ้นเองที่นี่
 export const deep = f => f === keeper ? bottom : f.legend ? f.depth : ZONE[f.zone].tiers[f.tier].to;                                    // สายต้องยาวอย่างน้อยเท่านี้จึงตกได้แน่
 let real = null;
 // หาวันเวลาที่ปลาตัวนี้ออกจริง แล้วหยุดเวลาไว้ตรงนั้น
 function when(f) {
-  const d0 = S.day; for (let d = d0; d < d0 + 400; d++) for (let m = 0; m < 1440; m += 30) { S.day = d; S.min = m; if (f === keeper ? m === 720 : f.legend ? !blocked(f, S, weatherId(f.zone) === 'storm') : fishNow(f)) return true; }
-  S.day = d0; S.min = 720; return false;
+  const d0 = S.day, b0 = S.bait; if (f.legend) S.bait = treats[f.id][0]; const back = r => { S.bait = b0; return r; }; for (let d = d0; d < d0 + 400; d++) for (let m = 0; m < 1440; m += 30) { S.day = d; S.min = m; if (f === keeper ? m === 720 : f.legend ? !blocked(f, S, weatherId(f.zone) === 'storm') : fishNow(f)) return back(true); }
+  S.day = d0; S.min = 720; return back(false);
 }
 export function begin(f, o) {
   real = S; const s = clean(structuredClone(S)); swap(s); SIM.on = true; SIM.f = f; SIM.o = o; SIM.log = SIM.log.slice(-40); SIM.from = SIM.log.length;
