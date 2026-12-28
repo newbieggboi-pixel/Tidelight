@@ -1,5 +1,7 @@
 # Tidelight • Christmas dev
 
+> รุ่น 018 ใช้ [Giants of the Deep](GIANTS.md) สุ่มไม่ซ้ำ 8 รอบรวม 90 แคนดี้ ไม่มีร้านแฟชั่น รายละเอียดด้านล่างเป็นบันทึกรุ่นก่อน
+
 ใช้เฉพาะฐานข้อมูลทดสอบว่างและ shop_mode=test บนเครื่อง รุ่นนี้ยังไม่เปิดรับเงินจริง
 เริ่มจาก dev/tidelight-handover-qa ที่ 01cfbb7 เก็บต้นแบบไว้ใน dev/tides-festivals-paused
 ที่ 2d34c06 และพัฒนาต่อใน dev/tides-christmas

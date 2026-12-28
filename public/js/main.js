@@ -1,5 +1,6 @@
+import {trait} from '../data/giants.js';
 import {celebrations} from '../data/fair.js';
-import * as Fair from './fair.js';
+import * as Fair from './fair.js?v=30';
 import {installProfile,portrait} from "./profile.js";
 import {costume} from './collection.js';
 import { catchBonus } from './rules.js';
@@ -111,7 +112,7 @@ U.bind({
   boss: async b => { try { await A.loadBoss(b.id); } catch (e) { return U.toast('โหลดบอสไม่สำเร็จ ลองใหม่อีกครั้ง'); } if (F.on && F.z.id === b.zone && F.phase === 'idle' && !F.boss) { callBoss(b); say(b.name + ' ปรากฏตัว! โยนเบ็ดเลย', 4); } }, cardok: () => { finish(); U.close(); U.hud(); SV.save(); }, take: takeSmallest, grow, made: () => { U.close(); enterNow(); }, login: () => SV.guest(S.name), hud: () => U.hud(), room: () => U.hud(),
 
   sim: async (f, o) => { if (busySail || SIM.on || mode !== 'harbor') return; SM.begin(f, o); await sail(f.zone); },
-  sail, home, keep: k => { SV.record(k ? 'keep' : 'free', F.caught?.id); if (k && F.caught) for (let i = 0; i < (F.caught.twin ? 2 : 1) && S.box.length < g('box').cap; i++) S.box.push({ id: F.caught.id, s: F.caught.s }); if (k && F.caught && mateCoin() > 1) { const c = Math.round(price(F.caught.id, F.caught.s) * (mateCoin() - 1)); S.coins += c; S.st.earned += c; T.coins += c; } if (!k) U.toast('ปล่อยกลับลงน้ำแล้ว'); sfx.tap(); finish(); U.close(); U.hud(); SV.save(); },
+  sail, home, keep: k => { SV.record(k ? 'keep' : 'free', F.caught?.id); if (k && F.caught) for (let i = 0; i < (F.caught.twin ? 2 : 1) && S.box.length < g('box').cap; i++) S.box.push({ id: F.caught.id, s: F.caught.s, ...trait(F.caught.mu) }); if (k && F.caught && mateCoin() > 1) { const c = Math.round(price(F.caught.id, F.caught.s) * (mateCoin() - 1)); S.coins += c; S.st.earned += c; T.coins += c; } if (!k) U.toast('ปล่อยกลับลงน้ำแล้ว'); sfx.tap(); finish(); U.close(); U.hud(); SV.save(); },
   sleep: m => { if (N.on && !NT.isHost()) return U.toast('อยู่ในห้องเพื่อน เวลาเดินตามหัวห้อง'); const s0 = season().id; if (S.min >= m) S.day++; S.min = m; if (season().id !== s0) setTimeout(() => U.toast('เข้าสู่' + season().name + 'แล้ว'), 1600); U.close(); U.toast(m === 360 ? 'อรุณสวัสดิ์ วัน ' + S.day : 'ค่ำแล้ว ปลากลางคืนเริ่มออกหากิน'); U.hud(); SV.save(); }, closed: () => { if (mode === 'harbor') home(); }
 });
 // ---------- ลูปหลัก
@@ -125,7 +126,7 @@ function fishHud() {
   if(target!=null) $('pw').style.setProperty('--mark',((target-.115)*100)+'%');
   const f = F.fight; $('ten').hidden = !(p === 'fight' && f); if (f && p === 'fight') { $('tNow').style.left = Math.min(100, Math.max(0, f.T)) + '%'; $('tSta').style.transform = `scaleX(${f.sta})`; $('tHp').style.transform = `scaleX(${Math.max(0, f.hp)})`; const m = f.cmd ? f.spec.legend ? f.spec.move_+' '+(f.sealIndex+1)+'/3' : f.spec.hunt ? 'ปลดตรา '+(f.sealIndex+1)+'/3' : (f.spec.move_ || 'ท่าประจำตัว') : f.mode === 'feint' ? 'หลอก! ยังไม่พุ่งจริง' : f.T > f.hi ? 'สายจะขาด ปล่อยนิ้ว!' : f.T < LO + 3 && !F.press ? 'หย่อนไป ดึง!' : f.mode === 'tell' ? 'จะพุ่งแล้ว!' : f.mode === 'burst' ? 'พุ่ง! ผ่อนสาย' : f.mode === 'frozen' ? 'แช่แข็งอยู่ ดึงเต็มที่!' : f.mode === 'anchor' ? 'มันเกาะนิ่ง รอก่อน' : f.mode === 'rest' ? 'พักอยู่ ดึงเลย' : 'กดค้างเพื่อดึง'; if ($('tMsg').textContent !== m) $('tMsg').textContent = m; const d = (f.d / F.z.ppm / (F.z.fk || 1)).toFixed(F.z.ppm > 5 ? 1 : 0) + ' ม.'; if ($('tDist').textContent !== d) $('tDist').textContent = d; }
   $('bph').hidden = !f?.boss; if (f?.boss) [...$('bph').children].forEach((e, i) => { e.className = i < f.ph ? 'no' : i === f.ph ? 'on' : ''; }); if (f) { const w = f.hi - 16 + '%', o = document.querySelector('.z.ok'); if (o.style.width !== w) o.style.width = w; }
-  const c = p === 'fight' && f?.cmd, C = $('cmd'); C.hidden = !c; if (c) { const w = c.w > 0, m = c.label || (w ? { stop: 'เตรียมหยุดดึง', hold: 'เตรียมกดค้าง', mash: 'เตรียมแตะรัว' }[c.k] : { stop: 'หยุดดึง!', hold: 'กดค้าง!', mash: `แตะรัว! ${Math.min(c.n, c.need)}/${c.need}` }[c.k]); C.className = f.spec.id==='moonveil'?'warn':c.k + (w ? ' warn' : ''); C.classList.toggle('legend',!!f.spec.legend); if (C.children[0].textContent !== m) C.children[0].textContent = m; C.children[1].style.transform = `scaleX(${w ? 1 - c.w / c.w0 : c.k === 'mash' ? c.n / c.need : c.t / (c.period||CMD[c.k].t)})`; }
+  const c = p === 'fight' && f?.cmd, C = $('cmd'); C.hidden = !c; if (c) { const w = c.w > 0, m = c.label || (w ? { stop: 'เตรียมหยุดดึง', hold: 'เตรียมกดค้าง', mash: 'เตรียมแตะรัว' }[c.k] : { stop: 'หยุดดึง!', hold: 'กดค้าง!', mash: `แตะรัว! ${Math.min(c.n, c.need)}/${c.need}` }[c.k]); C.className = f.spec.id==='moonveil'?'warn':c.k + (w ? ' warn' : ''); C.classList.toggle('legend',!!f.spec.hunt); if (C.children[0].textContent !== m) C.children[0].textContent = m; C.children[1].style.transform = `scaleX(${w ? 1 - c.w / c.w0 : c.k === 'mash' ? c.n / c.need : c.t / (c.period||CMD[c.k].t)})`; }
   hint(msgT > 0 && msg ? msg : tip_());
 }
 let sT = 0; const RN = { rain: .05, storm: .1 }; R.onThunder.f = () => sfx.thunder();

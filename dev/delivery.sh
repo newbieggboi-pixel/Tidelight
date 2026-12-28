@@ -14,6 +14,7 @@ PY
 node dev/check.mjs
 node dev/edge_test.mjs
 node dev/rewards.mjs
+node dev/giants.mjs
 node dev/islands.mjs
 node dev/legends.mjs
 python3 dev/audit_git.py
@@ -36,6 +37,7 @@ else
 fi
 test "$(psql "$DATABASE_URL" -XAtqc "show data_directory")" = "$TL_PG/d"
 sh dev/migration_test.sh
+psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -f dev/giants_test.sql
 node dev/integration.mjs
 node dev/server.mjs >"$TL_PG/server.log" 2>&1 & pid=$!
 sleep 1

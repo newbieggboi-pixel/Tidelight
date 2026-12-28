@@ -29,7 +29,7 @@ def play(lose=False):
         if(f.phase==='charge')hold(f.power<.6);
         else if(f.phase==='wait')hold(f.suitor?.mode==='bite');
         else if(f.phase==='fight'){
-          if(lose)hold(true);
+          if(lose&&c?.k==='stop')hold(true);
           else if(c?.k==='mash'){if(performance.now()-last>65){hold(!pressed);last=performance.now()}}
           else hold(c?c.k==='hold':f.fight.mode==='burst'?f.fight.T<40:f.fight.T<63);
         } else hold(false);
@@ -44,7 +44,7 @@ def play(lose=False):
         shot('seal')
         p.wait_for_function("dev.F.phase==='idle'",timeout=30000)
     else:
-        p.wait_for_function("dev.F.phase==='card' && !document.querySelector('#modal').hidden",timeout=55000)
+        p.wait_for_function("dev.F.phase==='card' && !document.querySelector('#modal').hidden",timeout=125000)
 with sync_playwright() as pw:
     b=pw.chromium.launch()
     p=b.new_context(viewport={'width':667,'height':375},has_touch=True,is_mobile=True).new_page()

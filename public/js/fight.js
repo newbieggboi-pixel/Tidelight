@@ -5,7 +5,7 @@ const R = (a, b, r) => a + (b - a) * r();
 export function newFight(spec, size, gear, d0, rnd = Math.random) {
   const pas = gear.pas instanceof Set ? gear.pas : new Set(gear.pas ? [gear.pas] : []);
   // Mythic: แรงปลาอย่างน้อย floor เท่าของแรงเรา เบ็ดแรงสุดก็ยังต้องสู้ | เบ็ดอ่อนกว่าปลา = ปลาแทบไม่เหนื่อย (weak)
-  const myth = spec.rarity === 'mythic' && !spec.boss, pull = Math.max((gear.pullOf ?? spec.fight.pull) * Math.pow(size, .7) * (gear.pull || 1), myth ? gear.power * MYTH.floor : 0);
+  const myth = spec.rarity === 'mythic' && !spec.boss, pull = Math.max((gear.pullOf ?? spec.fight.pull) * (1+.18*(gear.overload||0)) * Math.pow(size, .7) * (gear.pull || 1), myth ? gear.power * MYTH.floor : 0);
   return { sealIndex:0, spec, k: spec.fight, myth, weak: myth ? Math.max(0, pull / gear.power - 1) : 0, pull, pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: myth ? 82 : HI, boss: !!(spec.boss || spec.phases), ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
 }
 export const MYTH = { floor: .87, tol: .42, weak: 2.6, idle: .22, hurt: 3.7, regen: .25, jolt: 30, rage: 80 };

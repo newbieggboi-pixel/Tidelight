@@ -1,3 +1,4 @@
+import {variants} from '../data/giants.js';
 import {harbor} from './ports.js';
 import {CAST} from '../data/style.js';
 const dock={hour:-1,start:0};
@@ -115,23 +116,41 @@ function echo() {
 function drawFish(f, sx, sy) {
   const m = meta.fish[f.s.id], [r, q] = fishFrame(f), w = m.w * f.sc, h = m.h * f.sc, bx = m.box, ox = (bx[0] + bx[2] / 2) * f.sc, oy = (bx[1] + bx[3] / 2) * f.sc; c.save(); c.translate(I(sx), I(sy)); if (f.dir < 0) c.scale(-1, 1);
   if (f.mode === 'fight') { const F_ = F.fight; if (F_.mode === 'tell' && I(F.t * 16) % 2) c.filter = 'brightness(1.7)'; if (F_.cmd && !f.s.legend && I(F.t * 12) % 2) c.filter = { stop: 'brightness(1.3) sepia(.9) hue-rotate(-50deg) saturate(4)', hold: 'brightness(1.4) sepia(.6) hue-rotate(150deg) saturate(3)', mash: 'brightness(1.5) saturate(.4)' }[F_.cmd.k]; if (F_.mode === 'frozen') c.filter = 'saturate(.3) brightness(1.4) hue-rotate(20deg)'; c.rotate((F_.mode === 'burst' ? .22 : .1) * Math.sin(F.t * 9)); }
+  if(f.mu && c.filter==='none') c.filter=variants[f.mu][2];
+  if(f.s.hunt && f.emerge<1) {
+    // Pan out from the silhouette before the first nibble. Keep the mouth anchored.
+    const zoom=1+Math.max(0,Math.min(.8,V.W*.9/f.w-1,V.H*.74/f.h-1))*Math.sin(Math.PI*f.emerge);
+    c.translate((1-zoom)*f.w*.5,0);
+    c.scale(zoom,zoom);
+    c.filter='brightness('+(.07+.93*f.emerge)+')';
+  }
   c.globalAlpha = Math.max(0, Math.min(1, f.al)) * (f.s.alpha && f.mode !== 'fight' ? f.s.alpha : 1); if(f.mark==='contest' && F.contest) {
     const slot=F.contest-1, span=Math.max(62,f.w);
     c.scale(-1,1);
     c.drawImage(img.fair_catch,slot%2*144,Math.floor(slot/2)*96,144,96,-span*.5,-span/3,span,span*2/3);
   } else c.drawImage(img['f_' + f.s.id], q * m.w, r * m.h, m.w, m.h, I(-ox), I(-oy), I(w), I(h));
+  if(f.mu) {
+    c.filter='none';
+    c.fillStyle={gold:'#ffe364',bolt:'#c2caff',glow:'#81ffcd',frost:'#dcffff',aurora:'#ffafff'}[f.mu];
+    for(let i=0;i<6;i++){
+      const a=i*1.047+F.t*(f.mu==='bolt'?6:1.4);
+      const x=I(Math.cos(a)*f.w*.42), y=I(Math.sin(a)*f.h*.45);
+      c.fillRect(x-2,y,5,1); c.fillRect(x,y-2,1,5);
+    }
+  }
   if(f.mark==='carrier') c.drawImage(img['hunt-ring'],-13,-f.h*.5-10,20,20);
   c.restore();
 }
 export function fishScene(t, dt) {
   const z = F.z, WW = z.w, { W, H } = V, n = night(), w = dusk(), h = F.hook, under = F.phase !== 'idle' && F.phase !== 'charge' && F.phase !== 'card';
-  const fy = under ? Math.max(0, F.ff && F.fight ? F.ff.y + (F.fight.boss ? 62 : 30) : h.y) : Math.min(120, S.depth * z.ppm * .3), tx = Math.max(0, Math.min(WW - W, under ? (F.ff && F.fight ? F.ff.x : h.x) - W * (F.ff && F.fight ? .46 : .52) : 0)), ty = Math.max(-H * .62, Math.min(under ? 1e5 : z.boatY + z.seatY - 52, z.h - 2 - H, fy - H * (under ? .5 + .2 * Math.max(0, 1 - fy / 190) : .62))); const e = 1 - Math.exp(-dt * 3.2); V.cx += (tx - V.cx) * e; V.cy += (ty - V.cy) * e; const sh = F.shake > 0 ? (Math.random() - .5) * 6 * F.shake : 0, X = I(V.cx + sh), Y = I(V.cy), wl = -Y, rough = { storm: 3, rain: 1.5 }[weatherId(z.id)] || 1; F.vy = Y; F.rough = Math.max(rough, z.wave && rough > 1 ? 4 : rough);
+  const titan=F.suitor?.s.hunt?F.suitor:null;
+  const fy = under ? Math.max(0, F.ff && F.fight ? F.ff.y + (F.ff.s.hunt ? 0 : F.fight.boss ? 62 : 30) : titan ? titan.y*.5+h.y*.5 : h.y) : Math.min(120, S.depth * z.ppm * .3), tx = Math.max(0, Math.min(WW - W, under ? (F.ff && F.fight ? F.ff.x : titan ? h.x-titan.dir*titan.w*.38 : h.x) - W * (F.ff && F.fight ? .46 : .52) : 0)), ty = Math.max(-H * .62, Math.min(under ? 1e5 : z.boatY + z.seatY - 52, z.h - 2 - H, fy - H * (under ? .5 + .2 * Math.max(0, 1 - fy / 190) : .62))); const e = 1 - Math.exp(-dt * 3.2); V.cx += (tx - V.cx) * e; V.cy += (ty - V.cy) * e; const sh = F.shake > 0 ? (Math.random() - .5) * 6 * F.shake : 0, X = I(V.cx + sh), Y = I(V.cy), wl = -Y, rough = { storm: 3, rain: 1.5 }[weatherId(z.id)] || 1; F.vy = Y; F.rough = Math.max(rough, z.wave && rough > 1 ? 4 : rough);
   if (wl > 0) { sky(wl - 230 < 0 ? wl - 230 : 0, Math.max(230, wl), X, dt); const far = tinted(seasonal(img[z.id + '_far'], 760, 130), 760, 130, '#0a1440', n * .62, w); c.drawImage(far, -I((760 - W) * X / Math.max(1, WW - W)), wl - 128); if (z.npc) { const nx = z.npc - X, [ni, nw, nh, ny] = z.npcImg; if (nx > -60 && nx < W + 60) c.drawImage(img[ni], (I(t * 3) % 4) * nw, 0, nw, nh, I(nx - nw / 2), wl - ny, nw, nh); } air(t, dt, wl, z.id); }
   const wi = img[z.id + '_water']; const top = Math.max(0, Y); c.drawImage(wi, X, top, W, Math.min(H, wi.height - top), 0, Math.max(0, wl), W, Math.min(H, wi.height - top)); if (wi.height - top < H) { c.fillStyle = '#1a1626'; c.fillRect(0, wi.height - Y, W, H); }
   const dayl = (1 - n) * ({ storm: .25, rain: .5, fog: .5, cloud: .7 }[weatherId(z.id)] || 1) * (z.bed * (z.fk || 1) > 1100 ? .5 : 1); if (dayl > .1) { c.globalCompositeOperation = 'screen'; for (let i = 0; i < 6; i++) { const x = i * 150 - 60 + Math.sin(t * .22 + i * 2) * 26 - X * .9; c.globalAlpha = dayl * (.55 + .4 * Math.sin(t * .5 + i * 1.7)); c.drawImage(img.beam, I(x), Math.max(wl, wl)); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   const vis = (x, y, r) => x > -r && x < W + r && y > -r && y < H + r;
   for (const [p, px] of z.plants) { const im = img[p], fw = im.width / 6, y = gy(z, px) - im.height - Y, x = px - fw / 2 - X; if (vis(x, y, 130)) c.drawImage(im, (I(t * 5 + px) % 6) * fw, 0, fw, im.height, I(x), I(y), fw, im.height); }
-  for (const f of F.fish) if (f !== F.ff) { const x = f.x - X, y = f.y - Y; if (vis(x, y, 160)) drawFish(f, x, y); }
+  for (const f of F.fish) if (f !== F.ff) { const x = f.x - X, y = f.y - Y; if (vis(x, y, Math.max(f.w,160))) drawFish(f, x, y); }
   spots(t, X, Y, vis);
   for (const b of F.bub) c.drawImage(img.bubbles, b.k * 16, 0, 16, 16, I(b.x - X - 8), I(b.y - Y - 8), 16, 16);
   // เรือ คน คันเบ็ด
@@ -139,7 +158,7 @@ export function fishScene(t, dt) {
   mates(t, z, X, Y, ha.b, na, w, 0); mates(t, z, X, Y, ha.b, na, w, 1);
   if (by < H && by > -200) {
     const man = () => { trim(S.wear, bx + z.seatX - 72, by + z.seatY - 2, na, w); c.drawImage(tinted(figure(dressed(S.av), styledWear(S.wear), pose, I(t * (pose === 1 ? 10 : 2.2)) % 4), FW, FH, '#0a1440', na, w), I(bx + z.seatX - 48), I(by + z.seatY - 27)); }; const rf = rodFrame(), R_ = meta.rods, lv = g('rod').i;
-    man(); c.save(); if(costume.worn[5]) c.filter='hue-rotate(125deg) brightness(1.25)';
+    man(); c.save(); if(costume.worn[7]===8) c.filter='sepia(.6) saturate(3) hue-rotate(315deg)'; else if(costume.worn[5]) c.filter='hue-rotate(125deg) brightness(1.25)';
     if (F.phase !== 'card') c.drawImage(img.rods, rf * R_.cell, lv * R_.cell, R_.cell, R_.cell, I(ha.x - X - R_.ox), I(ha.y - Y - R_.oy), R_.cell, R_.cell); c.restore(); c.save();
     if(costume.worn[4]===5)c.filter='sepia(.8) saturate(2)';
     if(costume.worn[4]===10){
