@@ -1,3 +1,5 @@
+import {capacity,skin,mutation} from '../data/giants.js';
+import {phase,season,hasEvent} from './state.js';
 // Pure rules shared by the browser and the server replay. No wallet mutations here.
 import { S, g, has, pas, mod, power, speed, tough, passives, bossPull, weatherId, weather, rodPower, ownRare } from './state.js';
 import { rnd } from '../data/events.js';
@@ -9,13 +11,28 @@ export function stock(k) {
   const rare = shuffle(RARE, 3).filter(i => !ownRare(i) || S.mb.k === k && S.mb.b.includes(i.id)).slice(0,3);
   return [...rare, ...shuffle(GOODS, 51).slice(0, 5 - rare.length)];
 }
-export function fightGear(spec) {
+export function specimen(ticket,f,w=[],weatherSize=weather(f.zone).size||1) {
+  const random=fightRandom(ticket.slice(9,13)+ticket.slice(20,24));
+  const rare=random()<.015;
+  const u=(random()+random()+random())/3;
+  const bonus=weatherSize*(pas('gravity')?1.12:1)*(1+mod('size')/100);
+  const s=rare?1.38*(2+random()*3)**(1/2.6):Math.min(1.38,(.62+.76*u)*bonus);
+  const mu=mutation(fightRandom(ticket.slice(15,18)+ticket.slice(24,29))(),{
+    aurora:hasEvent('aurora',f.zone),winter:season().id==='winter',
+    storm:weatherId(f.zone)==='storm',night:phase()==='night'
+  },S.rod,w);
+  return {s:Math.round(s*1000)/1000,mu};
+}
+export function fightGear(spec,size=1,w=[]) {
   const boss = spec.boss, snow = spec.zone === 'xmas';
   const local=pas('lilyfrog') && spec.zone==='pond' ? 1.6 :
     pas('jellyrod') && spec.glow ? 1.4 :
     pas('sailwind') && ['rain','storm'].includes(weatherId(spec.zone)) ? 1.55 : 1;
-  return { power: power() * local * (boss && spec.weak.includes(S.rod) ? 1.25 : 1),
-    speed: speed(), tough: tough(), pas: passives(), pull: boss ? 1 : pas('rainbow') ? Math.min(1,weather(spec.zone).pull??1) : weather(spec.zone).pull,
+  const cap=capacity(rodPower(g('rod')),w);
+  const overload=boss||spec.hunt?0:Math.min(1.5,Math.max(0,Math.log2(spec.kg*size**2.6/cap)));
+  const boost=skin(w)===8?1.12:skin(w)===6?1.06:1;
+  return { cap,overload,power: power() * boost * local * (boss && spec.weak.includes(S.rod) ? 1.25 : 1),
+    speed: speed(), tough: tough()/(1+.35*overload), pas: passives(), pull: boss ? 1 : pas('rainbow') ? Math.min(1,weather(spec.zone).pull??1) : weather(spec.zone).pull,
     pullOf: boss ? bossPull(spec) : snow ? spec.fight.pull * rodPower(g('rod')) : undefined };
 }
 export function fightRandom(ticket) {

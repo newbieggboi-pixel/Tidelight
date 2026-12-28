@@ -4,7 +4,7 @@ export const LO = 16, HI = 86;                    // แรงตึงต่ำ
 const R = (a, b, r) => a + (b - a) * r();
 export function newFight(spec, size, gear, d0, rnd = Math.random) {
   const pas = gear.pas instanceof Set ? gear.pas : new Set(gear.pas ? [gear.pas] : []);
-  return { sealIndex:0, spec, k: spec.fight, pull: (gear.pullOf ?? spec.fight.pull) * Math.pow(size, .7) * (gear.pull || 1), pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: HI, boss: !!spec.boss, ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
+  return { sealIndex:0, spec, k: spec.fight, pull: (gear.pullOf ?? spec.fight.pull) * (1+.18*(gear.overload||0)) * Math.pow(size, .7) * (gear.pull || 1), pas, fz: 0, gear, d: d0, d0, T: 42, hp: 1, slack: 0, sta: pas.has('bless') ? .82 : 1, max: pas.has('bless') ? .82 : 1, grace: pas.has('grace') ? 1 : 0, hi: HI, boss: !!spec.boss, ph: 0, cmd: null, ct: 5, taps: 0, was: false, mode: 'pull', t: R(1, 1.8, rnd), age: 0, rnd, load: 0, ev: [], dash: 0 };
 }
 const MUL = { pull: .8, tell: .55, rest: .28, anchor: 1.25, frozen: .3, feint: .1 };
 export function stepFight(f, dt, reel, env = {}) {

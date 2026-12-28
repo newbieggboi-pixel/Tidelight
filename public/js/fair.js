@@ -1,3 +1,4 @@
+import {limited} from '../data/giants.js';
 import {ports,ROD,ROD_QUESTS} from '../data/rods.js';
 import {S,rodQuestState,rodPower,unlocked,season,weatherId} from './state.js';
 import {F} from './fishing.js';
@@ -64,7 +65,7 @@ function tackle(){
     button(U.fmtN(r.cost)+' เหรียญ','rbuy',S.coins<r.cost||!unlocked('shop'));
   return `<div class="card"><img class="fx" src="${U.rimg(r.i)}" alt="${r.name}" style="width:9rem"><div>
     ${U.tag(r.rarity)} <b>${r.name} · ${rodPower(r)}</b>
-    ${U.rodSpecs()}<p>พาสซีฟ · ${r.passive?.name||"ไม่มี"} ${r.passive?.desc||""}</p>
+    ${U.rodSpecs(r)}<p>พาสซีฟ · ${r.passive?.name||"ไม่มี"} ${r.passive?.desc||""}</p>
     ${step?'<p>'+ (r.npc||'มาริน')+' · '+U.clue(step.text,step.glow?'ray':step.id)+'</p>':''}</div>${action}</div>`;
  }).join('');
  U.frame('เบ็ด · '+islands[island][0],'<div class="fair">'+btn('กลับแผนที่','page',0)+(unlocked('shop')?'':'<p>ตกปลาครบ 3 ตัวเพื่อซื้อเบ็ด</p>')+cards+'</div>');
@@ -106,7 +107,7 @@ function board(){
  ${data.stamps.filter(s=>s.startsWith('cup:')).map(s=>`<p>${icon(32)} เจ้าคลื่น · ${s.slice(4)}</p>`).join('')}
  ${rows.map((r,i)=>`<div class="card ${r.me?'mine':''}"><b>#${r.rank}</b><canvas class="racer" data-r="${i}"></canvas><div>${esc(r.name||'นักตกปลา')}<p>${FISH_BY_ID[r.fish]?.name||''}</p></div>${U.fimg(r.fish,'width:4rem;height:3rem')}<b>${mode==='weight'?r.score/1000+' กก.':r.score}</b></div>`).join('')||'<p>ยังไม่มีผลการแข่งขัน</p>'}`;
 }
-const prizeNames=['ชุดกัปตัน','ผมม่วง','หมวกซานต้า','กิ๊บไข่มุก','เรืออำพัน','คันแสงเหนือ','เกล็ดหิมะ','คันจังหวะคลื่น'];
+const prizeNames=['ชุดกัปตัน','ผมม่วง','หมวกซานต้า','กิ๊บไข่มุก','เรืออำพัน','เบ็ดแสงเหนือ','เกล็ดหิมะ','เบ็ดคริสมาส'];
 const flake='<span class="snowfall" aria-hidden="true"></span>';
 const prizeIcon=id=>id===10?'<img class="sled" src="assets/boat6.png" alt="">':id===9?icon(25):
  `<i class="giftArt" style="background-position:${(id-1)%3*50}% ${Math.floor((id-1)/3)*50}%"></i>`;
@@ -126,20 +127,21 @@ function online(){
 }
 function equip(id){return btn(data.worn.includes(id)?'ถอด':'ใช้เลย','equip',id)}
 function boutique(){
- const tiles=prizeNames.map((n,i)=>`<button class="loot ${i===7?'rare':''}" data-f="item" data-v="${i+1}">${prizeIcon(i+1)}<span>${n}</span>${data.worn.includes(i+1)?'<em>✓</em>':''}</button>`).join('');
- const spin=n=>btn(`<b>สุ่ม ${n} ครั้ง</b><span>${candy} ${2*n} แคนดี้</span>`,n===1?'christmas':'christmas10',0,data.candy<2*n);
- const info=selected? `<div class="itemCard">${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${selected===8?'สลับแตะเพื่อดึงและพัก · พลังเท่าเดิม':'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
+ const tiles=prizeNames.map((n,i)=>`<button class="loot ${i===7||i===5?'rare':''}" data-f="item" data-v="${i+1}">${prizeIcon(i+1)}${limited[i+1]?'<small>LIMITED</small>':''}<span>${n}</span>${data.worn.includes(i+1)?'<em>✓</em>':''}</button>`).join('');
+ const spin=n=>btn(`<b>สุ่ม ${n} ครั้ง</b><span>${candy} ${n} แคนดี้</span>`,n===1?'christmas':'christmas10',0,data.candy<n);
+ const info=selected? `<div class="itemCard">${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
  reveal?`<h3>ของขวัญที่ได้รับ</h3><div class="results">${reveal.map((r,i)=>`<button data-f="item" data-v="${r.id}" style="--delay:${i*55}ms">${prizeIcon(r.id)}${prizeNames[r.id-1]}${r.dup?'<b>คืน 1 แคนดี้</b>':''}</button>`).join('')}</div>`:'';
- return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>คันจังหวะคลื่น</b><canvas id="captain"></canvas>
+ return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><canvas id="captain"></canvas>
  ${data.recent?.length?btn('ผลล่าสุด','recent'):''}</div><div class="prizes">${tiles}</div></div>
  <div class="drawFooter">${spin(1)}${spin(10)}
- <button data-f="rules" class="pity"><b>การันตีคันจังหวะคลื่น　${data.pity}/10</b><div>${Array.from({length:10},(_,i)=>`<i class="${i<data.pity?'lit':''}"></i>`).join('')}</div>8 รางวัล · ชิ้นละ 12.5% ⓘ</button></div>
+ <button data-f="rules" class="pity"><b>การันตีเบ็ดคริสมาส　${data.pity}/10</b><div>${Array.from({length:10},(_,i)=>`<i class="${i<data.pity?'lit':''}"></i>`).join('')}</div>8 รางวัล · ชิ้นละ 12.5% ⓘ</button></div>
  ${info?`<div class="winOverlay">${info}${btn('กลับหน้ากาชา','dismiss')}</div>`:''}`;
 }
 function rules(){
  U.open(()=>U.frame('รายละเอียดกาชา',`<div class="fair"><p>ตกปลาสำเร็จทุกจุด ทุกชนิด มีโอกาส 20% ได้ 1–3 แคนดี้</p>
- <p>สุ่มครั้งละ 2 แคนดี้ · 10 ครั้งใช้ 20 แคนดี้ ของซ้ำคืน 1 แคนดี้ต่อชิ้น</p>
- <p>โอกาสปกติชิ้นละ 12.5% หากยังไม่ได้คันจังหวะคลื่นใน 9 ครั้ง ครั้งที่ 10 ได้แน่นอน เริ่มนับใหม่เมื่อได้คันนี้</p>
+ <p>เบ็ด Limited เสริมคันที่ใช้อยู่ได้ครั้งละ 1 ชิ้น · โบนัสใช้กับการตกปกติและบอส</p>
+ <p>สุ่มครั้งละ 1 แคนดี้ · 10 ครั้งใช้ 10 แคนดี้ ของซ้ำคืน 1 แคนดี้ต่อชิ้น</p>
+ <p>โอกาสปกติชิ้นละ 12.5% หากยังไม่ได้เบ็ดคริสมาสใน 9 ครั้ง ครั้งที่ 10 ได้แน่นอน เริ่มนับใหม่เมื่อได้คันนี้</p>
  <div class="shops">${btn('กลับหน้ากาชา','page',4)}${data.owned.includes(9)?btn('หมวกแชมป์','item',9):''}</div></div>`))
 }
 function show(i){

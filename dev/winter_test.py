@@ -34,10 +34,15 @@ with sync_playwright() as pw:
  p.tap('#go');p.wait_for_selector('[data-f=daily]');shot('daily')
  p.tap('[data-f=daily]');p.wait_for_selector('[data-f=daily]:disabled')
  p.wait_for_timeout(1950);nav(1);shot('events');nav(4);p.wait_for_selector('[data-f=christmas10]');shot('draw')
+ assert '1 แคนดี้' in p.inner_text('[data-f=christmas]') and '10 แคนดี้' in p.inner_text('[data-f=christmas10]')
+ for item,rank in [(6,'Legendary'),(8,'Mythic'),(3,'ผลึกน้ำแข็ง')]:
+  p.tap(f'.loot[data-v="{item}"]')
+  assert rank in p.inner_text('.itemCard') and 'LIMITED' in p.inner_text('.itemCard')
+  p.tap('[data-f=dismiss]')
  p.tap('[data-f=christmas10]');p.wait_for_selector('.results');shot('loot')
  state=fair()
  assert p.locator('.results button').count()==10 and 8 in state['recent']
- assert state['candy']==2+10-len(set(state['recent'])) and state['ruby']==102
+ assert state['candy']==22-len(set(state['recent'])) and state['ruby']==102
  assert fair('christmas10',5)['error']=='stale'
  p.tap('[data-f=dismiss]');nav(5);shot('online')
  p.tap('[data-f=online][data-v="180"]');p.wait_for_selector('[data-f=equip]')

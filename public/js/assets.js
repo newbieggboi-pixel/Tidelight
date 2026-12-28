@@ -15,7 +15,7 @@ export async function loadAll(step) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 28; for (const s of ['icons', 'icons2']) meta[s].forEach((n, i) => { x.clearRect(0, 0, 28, 28); x.drawImage(img[s], -28 * i, 0); icon[n] = c.toDataURL(); });
   const plate=document.createElement('canvas'); plate.width=plate.height=48;
   const ink=plate.getContext('2d');
-  for(const [key,index] of Object.entries({petal:47})) {
+  for(const [key,index] of Object.entries({petal:47,krill:8,marlin:11})) {
     ink.clearRect(0,0,48,48); ink.drawImage(...itemTile(index),0,0,48,48);icon[key]=plate.toDataURL();
   }
   meta.fish.ringkeeper={w:160,h:96,swim:8,bite:4,fight:6,box:[4,2,144,91]};

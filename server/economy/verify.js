@@ -1,3 +1,5 @@
+import {trait} from '../../public/data/giants.js';
+import {specimen} from '../../public/js/rules.js';
 // Keep replay synchronous. state.js has module-local state, which must be reinitialized
 // for every request and never shared across an await. No user-supplied save is committed.
 import {challenge,fightDistance} from '../../public/data/fair.js';
@@ -108,12 +110,20 @@ function replay(a,db,used) {
     S.day=a.spawnDay; S.min=a.spawnMin;
     check(st.fishNow(f),'cast');
   }
+  const weatherSize=st.weather(f.zone).size||1;
   S.day=a.hookDay; S.min=a.hookMin;
   if(!S.zones.includes(f.zone) && f.zone!=='xmas') {
     check(db.shared.includes(f.zone) && Number.isFinite(a.partyPower) && a.partyPower>=0 && a.partyPower<=140);
     N.power=a.partyPower;
   }
-  const gear=fightGear(f);
+  const worn=a.contest||a.hunt?[]:raw.worn||[];
+  let mu;
+  if(!boss && !a.hunt && !a.contest && raw.worn) {
+    const rolled=specimen(a.ticket,f,worn,weatherSize);
+    check(a.s===rolled.s,'cast');
+    mu=rolled.mu;
+  }
+  const gear=fightGear(f,a.s,worn);
   [S.day,S.min]=time;
   const fight=newFight(f,a.s,gear,a.d,fightRandom(a.ticket)); fight.ext=true;
   let end, aids=0;
@@ -129,7 +139,7 @@ function replay(a,db,used) {
   }
   check(end==='land' && c.age+.5>=fight.age,'fight');
   used.push(a.ticket);
-  return [f,fight.age];
+  return [f,fight.age,mu];
 }
 
 function verify(db,input,cursor) {
@@ -183,7 +193,7 @@ function verify(db,input,cursor) {
       case 'lost': S.st.lost++; if (own(BOSS,v) && st.bossReady(BOSS[v].zone)) st.bossEnd(BOSS[v],false,0); break;
       case 'land': {
         check(T.on);
-        const [f,sec]=replay(a,db,used);
+        const [f,sec,mu]=replay(a,db,used);
         meta.landed.push(a.ticket);
         if(a.contest) meta.ranked.push({ticket:a.ticket,zone:T.zone,fish:f.id,grams:Math.max(1,Math.round(st.kg(f.id,a.s)*1000))});
         if(f.hunt) {
@@ -218,26 +228,28 @@ function verify(db,input,cursor) {
         st.gainXp(st.xpOf(f)*(d?1:1.6)*(1+st.mod('xp')/100)*st.mateXp());
         const n=RUBY_FISH[f.rarity];
         if (n) reward('fish:'+f.id,n+bonus.ruby);
-        meta.catch={id:f.id,s:a.s,twin:bonus.twin};
+        meta.catch={id:f.id,s:a.s,...trait(mu),twin:bonus.twin};
         break;
       }
       case 'keep': {
         const f=meta.catch; check(f && f.id===v,'catch');
-        for(let i=0;i<(f.twin?2:1) && S.box.length<st.g('box').cap;i++) S.box.push({id:f.id,s:f.s});
+        for(let i=0;i<(f.twin?2:1) && S.box.length<st.g('box').cap;i++) S.box.push({id:f.id,s:f.s,...trait(f.mu)});
         if (st.mateCoin()>1) earn(Math.round(st.price(f.id,f.s)*(st.mateCoin()-1)));
         delete meta.catch; break;
       }
       case 'free': delete meta.catch; break;
       case 'sell': case 'aqput': {
-        const j=S.box.findIndex(f=>f.id===v && f.s===a.size);
+        const j=S.box.findIndex(f=>f.id===v && f.s===a.size && f.mu===a.mu);
         check(j>=0,'missing');
         const [f]=S.box.splice(j,1);
-        if (a.type==='sell') earn(st.price(v,f.s));
-        else { if (S.aq[v]) S.box.push({id:v,s:S.aq[v]}); S.aq[v]=f.s; }
+        if (a.type==='sell') earn(st.price(v,f.s,undefined,f.mu));
+        else { if (S.aq[v]) S.box.push({id:v,s:S.aq[v],...trait(S.aqMu[v])});
+          if(f.mu) S.aqMu[v]=f.mu; else delete S.aqMu[v];
+          S.aq[v]=f.s; }
         break;
       }
       case 'aqout': check(own(S.aq,v) && S.box.length<st.g('box').cap);
-        S.box.push({id:v,s:S.aq[v]}); delete S.aq[v]; break;
+        S.box.push({id:v,s:S.aq[v],...trait(S.aqMu[v])}); delete S.aqMu[v]; delete S.aq[v]; break;
       case 'aqgift': {
         check(own(ZONE,v)); const r=st.tankGift(v); check(r?.ready);
         S.aqr[v]=(S.aqr[v]||0)+1; earn(r.coins); if(r.deco) st.give(r.deco); break;

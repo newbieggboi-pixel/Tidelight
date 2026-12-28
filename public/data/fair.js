@@ -12,10 +12,10 @@ export const celebrations=[
  ['คืนพระจันทร์สีเลือด','ตกปลาหนักอย่างน้อย 1 กก.','จันทร์ชาด','#ff565a'],
  ['เทศกาลตกปลา','ตกนอกบึง','ครีบสุริยะ','#ffc34d']
 ];
-export const goods=['ชุดกัปตันคริสต์มาส','ผมม่วงพลบค่ำ','หมวกซานต้าหิมะ','กิ๊บหอยมุก','เรืออำพัน','คันแสงเหนือ','เกล็ดหิมะ','คันจังหวะคลื่น','หมวกกัปตันแชมป์'];
+export const goods=['ชุดกัปตันคริสต์มาส','ผมม่วงพลบค่ำ','หมวกซานต้าหิมะ','กิ๊บหอยมุก','เรืออำพัน','เบ็ดแสงเหนือ','เกล็ดหิมะ','เบ็ดคริสมาส','หมวกกัปตันแชมป์'];
 export const gifts=[2,2,2,3,3,3,5];
 export const fightDistance=160;
-export const baitIcons={worm:6,dough:7,shrimp:8,glow:9,lure:10,squid:11,star:35,abyss:23,petal:47};
+export const baitIcons={worm:6,dough:7,shrimp:8,glow:9,lure:10,squid:11,star:35,abyss:23,petal:47,krill:8,marlin:11};
 export const eligible=f=>f.tier===0 && f.time==='any' && !f.weather && !f.event && !f.season && f.zone!=='xmas';
 // The server generates the UUID. Replay uses the exact same draw, never the dex.
 export function challenge(ticket,zone,fish) {

@@ -1,4 +1,4 @@
-// Cosmetic overlays are never used to compute equipment stats.
+// The server freezes equipped Limited perks when issuing a cast.
 export const costume={worn:[]};
 export function dressed(av,w=costume.worn) {
  const a=[...av];

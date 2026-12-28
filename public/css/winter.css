@@ -95,3 +95,10 @@
 @keyframes sail{50%{transform:translate(.45rem,-.25rem) rotate(-2deg)}}
 @keyframes twinkle{to{opacity:.58}}
 @media(prefers-reduced-motion:reduce){.panel,.panel *,#fairButton:after,.snowfall:after,.acc .al:after,.festive .hd h2:after{animation:none!important;transition:none!important}}
+
+.giantsGuide{padding:.5rem .75rem;margin-bottom:.5rem;background:#002d3c;border:1px solid #147889}
+.giantsGuide summary{cursor:pointer;color:#ffdf81;font-weight:bold}
+.giantsGuide div{display:flex;flex-wrap:wrap;gap:.35rem}
+.giantsGuide span{display:grid;justify-items:center;flex:1;min-width:7rem;background:#064458;padding:.35rem;font-size:.94rem}
+.giantsGuide b{color:#ffdf81}
+.loot small{position:absolute;top:.07rem;left:.06rem;writing-mode:vertical-rl;transform:rotate(180deg);font:bold .52rem monospace;color:#ffecad;background:#70263e;padding:.09rem .04rem;border:1px solid #d9aa58;border-radius:.18rem}
