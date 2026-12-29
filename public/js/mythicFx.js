@@ -87,33 +87,114 @@ export function mythicFx(c, fish, beat, x, y, hx, hy, time) {
       break;
     }
     case 'wreckking': {
-      // Rusted chains tighten as the remaining clearance drops.
-      const danger=beat?1-beat.gap/100:0;
-      for(const side of [-1,1]){
-        const ax=side*(rx+32-50*danger),ay=ry*.45+10*sin(t*2+side);
-        for(let j=1;j<=13;j++){
-          const u=ax+side*j*4, v=ay-9*j-10;
-          const w=j%2?3:5;
-          rect(u-w,v-6,w*2+1,13,ink);
-          rect(u-w+1,v-5,w*2-1,10,'#c07854');
-          rect(u-w+2,v-4,w*2-3,7,ink);
-          rect(u-w+1,v-5,2,7,'#fada93');
+      // Broken bow on the hook side. The cable tightens as clearance falls.
+      const side=hx<x?-1:1, danger=beat?1-beat.gap/100:0;
+      const draw=beat?strength:0;
+      const tipX=hx-x+side*(24+52*(1-danger)+44*(1-draw));
+      const tipY=hy-y+fish.h*(.54-.22*danger)+18*(1-draw);
+      const tar='#100f26', iron='#394061', copper='#bb663e', brass='#ffbc69';
+      // Splinters and glints of lost treasure instead of a tether between attacks.
+      for(let i=0;i<19;i++){
+        const p=(i*.317+t*.39)%1;
+        const u=side*(rx*(.42+i%5*.22)+22*p+9*sin(i+t*3));
+        const v=ry*(1.48-1.65*p)+6*cos(i+t);
+        if(i%3===0) {
+          rect(u,v,5,3,'#824337'); rect(u+1,v,3,1,brass);
+        } else if(i%4===1) spark(u,v,'#ff7544',2);
+        else {rect(u,v,3,3,'#45669a');rect(u,v,2,1,'#b0f6ff');}
+      }
+      if(!beat) break;
+      c.globalAlpha *= Math.min(1,draw*3,(beat.t ?? 1)*5);
+      const wood=(u,v,w,h,color)=>rect(tipX+side*u-(side<0?w:0),tipY+v,w,h,color);
+      const spar=(u,v,end,z,color,size)=>stroke(tipX+side*u,tipY+v,tipX+side*end,tipY+z,color,size);
+      // Listing mast, torn pennant, stays and ragged sail.
+      spar(78,25,108,-98,tar,10);
+      spar(78,25,108,-98,'#714036',6);
+      spar(76,25,106,-98,copper,2);
+      spar(8,4,104,-82,iron,2);
+      spar(39,16,102,-74,'#695053',1);
+      for(let j=0;j<18;j++){
+        const dy=round(4*sin(j*.4-t*2));
+        wood(109+j*3,-96+dy,3,13-j%5,'#862338');
+        wood(109+j*3,-96+dy,3,2,'#f36646');
+      }
+      for(let j=0;j<34;j++){
+        const h=17+round(10*sin(j*.36)+4*cos(j*2.7))+j%4;
+        wood(62+3*j,-50-round(j*.48),3,h,j%6===1?'#8e3b46':j<17?'#6c2c40':'#4f263e');
+      }
+      spar(55,-50,171,-68,tar,7);
+      spar(55,-52,171,-70,'#99573c',2);
+      // Individual strakes, broken railing and brass gun ports.
+      for(let j=0;j<7;j++){
+        const u=26+20*j,v=10+round(9*sin(j*.7));
+        spar(u,v,u+5,v-23-j%3*4,tar,6);
+        spar(u-1,v,u+4,v-23-j%3*4,copper,2);
+        if(j!==2) spar(u+5,v-23,u+24,v-21,'#674039',4);
+      }
+      for(let j=0;j<25;j++){
+        const u=j*7,v=round(17*sin(j*.16));
+        const keel=Math.max(0,6-Math.ceil(Math.max(0,j-20)*1.25));
+        wood(u,v,7,6+9*keel,tar);
+        for(let k=0;k<keel;k++){
+          if(j<k || (j+3*k)%17===0) continue;
+          wood(u,v+5+k*9,7,7,k%2?'#482634':'#633139');
+          wood(u,v+5+k*9,7,1,'#a35139');
+          if(j%3===0) wood(u+2,v+7+k*9,2,2,tar);
         }
-        for(const pad of [1,0]){
-          const color=pad?ink:danger>.7?'#ff6650':'#eaa665';
-          rect(ax-2-pad,ay-19-pad,5+pad*2,32+pad*2,color);
-          rect(ax-10-pad,ay-12-pad,21+pad*2,4+pad*2,color);
-          for(const s of [-1,1]){
-            stroke(ax,ay+12,ax+s*13,ay+4,color,4+pad*2);
-            rect(ax+s*13-3-pad,ay-2-pad,7+pad*2,8+pad*2,color);
-          }
+        wood(u,v,7,4,'#9b5234'); wood(u,v,7,1,brass);
+      }
+      for(let j=0;j<5;j++){
+        const u=41+j*28,v=round(17*sin(u*.023))+15;
+        wood(u,v,15,13,tar);wood(u+2,v-2,11,17,tar);
+        wood(u+2,v,11,13,copper); wood(u+3,v+1,9,10,tar);
+        wood(u+4,v+4,7,6,'#ef6537');wood(u+5,v+6,5,4,brass);
+        wood(u+7,v+2,1,9,tar);
+      }
+      // Broken stern castle, a hanging lantern and wisps rising from the wreck.
+      for(let j=0;j<8;j++){
+        const u=126+j*6, v=-27-3*j;
+        wood(u,v,6,34,tar);wood(u,v+2,6,3,copper);
+        wood(u,v+7,6,23,'#482634');
+        wood(u,v+23,6,2,'#a35139');
+        if(j%2) {
+          wood(u,v+9,6,11,tar);wood(u+1,v+10,4,8,'#e0532c');wood(u+1,v+13,4,5,brass);
         }
-        rect(ax-1,ay-17,1,26,pearl);
-        rect(ax-5,ay-24,11,9,ink);
-        rect(ax-4,ay-23,9,7,gold);
-        rect(ax-2,ay-22,5,4,ink);
-        for(const s of [-1,1]) for(let j=0;j<6;j++)
-          rect(ax+13*s-j,ay-6+j,1+j*2,1,'#fada93');
+      }
+      spar(117,-27,179,-53,tar,6);
+      spar(117,-30,179,-56,brass,1);
+      spar(169,-43,169,-5,iron,2);
+      wood(162,-13,15,15,tar);
+      wood(164,-12,11,12,copper);wood(165,-11,9,9,gold);wood(167,-9,5,6,pearl);
+      for(let j=0;j<24;j++){
+        const p=(j*.41+t*.63)%1, u=22+(j*31)%145+5*sin(t*3+j);
+        const v=22-p*58+12*cos(j);
+        wood(u,v,2,3,p<.5?'#ffa458':'#47c3bc');
+        if(j%4===0) wood(u-1,v,4,1,'#bcfff1');
+      }
+      // Alternate broad and edge-on links along a sagging cable.
+      const dx=hx-x-tipX,dy=hy-y-tipY;
+      const count=Math.ceil(Math.hypot(dx,dy)/8);
+      let prevX=tipX, prevY=tipY;
+      for(let i=0;i<=count;i++){
+        const p=i/count,u=tipX+dx*p,v=tipY+dy*p+sin(Math.PI*p)*(live?3:14);
+        const hot=live && (tick+i)%6<2;
+        if(i) {
+          stroke(prevX,prevY,u,v,tar,4);
+          stroke(prevX,prevY,u,v,hot?gold:'#8890a8',2);
+        }
+        prevX=u;prevY=v;
+        if(i%2===0){
+          rect(u-6,v-4,13,9,tar);rect(u-4,v-5,9,11,tar);
+          rect(u-5,v-3,11,7,hot?brass:'#8290ab');rect(u-3,v-1,7,3,tar);
+          rect(u-3,v-3,6,1,pearl);
+        } else {
+          stroke(u+side*3,v+3,u-side*3,v-3,tar,4);
+          stroke(u+side*3,v+3,u-side*3,v-3,hot?gold:'#97a1ae',2);
+        }
+      }
+      if(live) for(let j=0;j<9;j++){
+        const p=(tick+j*3)%10/10;
+        rect(tipX+sin(j*3.7)*p*27,tipY-p*32,2,3,j%2?gold:pearl);
       }
       break;
     }
