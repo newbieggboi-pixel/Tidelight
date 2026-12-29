@@ -1,3 +1,4 @@
+import {mythicFx} from './mythicFx.js';
 import {holidayBoat} from './holidayBoat.js';
 import {eventRod} from './eventRods.js';
 import {sprite} from './winterArt.js';
@@ -260,7 +261,8 @@ export function fishScene(t, dt) {
     c.quadraticCurveTo(x-45,y+(beat.pulse?-65:38),x,y); c.stroke(); c.lineWidth=1;
     c.drawImage(img.hook,x-6,y);
   }
-  if(beat && F.ff.s.id==='volteel' && beat.w<=0) c.drawImage(img.bolt,I(h.x-X-35),I(h.y-Y-140));
+  const hunter=F.fight ? F.ff : titan;
+  if(hunter?.s.hunt && F.phase!=='card') mythicFx(c,hunter,beat,hunter.x-X,hunter.y-Y,h.x-X,h.y-Y,t);
   if(beat && F.ff.s.id==='frosttitan') for(let i=0;i<6+beat.ice*16;i++)
     c.drawImage(img.motes,16,0,16,16,I(h.x-X-8+44*Math.cos(i*2+t)),I(h.y-Y-8+32*Math.sin(i*2+t)),16,16);
   if (F.fight?.boss && F.fight.ph === 2 && F.fight.spec.fx === 'heat') { c.globalAlpha = .13 + .07 * Math.sin(t * 5); c.fillStyle = '#ff4a10'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
