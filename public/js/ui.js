@@ -5,7 +5,8 @@ import {trait,label,giant,variants,capacity,affinity} from '../data/giants.js';
 import {costume} from './collection.js';
 import {harbor} from './ports.js';
 import {ports,rodAllowed} from '../data/rods.js';
-import { title } from '../data/hunt.js';
+import { legends } from '../data/legends.js';
+import { keeper, title } from '../data/hunt.js';
 import { S, g, tough, price, market, kg, cm, fmtKg, fmtCm, clock, phase, questReady, fillQuests, setState, T, N as NW, level, base, rodPower, unlocked, bossReady, latest, mateCoin, fresh, season, weather, weatherId, events, fishNow, rodQuestState, rodQuestAdvance, takeSmallest, sellMul } from './state.js'; import { GEAR, BAITS } from '../data/gear.js'; import { FISH, FISH_BY_ID, RARITY } from '../data/fish.js'; import { ZONES, ZONE, ALLZ } from '../data/zones.js'; import { XMAS, xmasOpen, XQ } from '../data/xmas.js'; import { BOSS_OF, BOSS_NEED } from '../data/bosses.js'; import * as U2 from './ui2.js'; import * as U3 from './ui3.js'; import * as U5 from './shop.js'; import * as U4 from './ui4.js'; import * as SC from './screen.js'; import { merchant, RUBY } from '../data/merchant.js'; import { OPEN } from '../data/unlock.js'; import { RODS, ROD, ROD_QUESTS } from '../data/rods.js'; import { EV, SEASONS, WEATHER, SEASON_LEN, seasonOf, seasonDay, weatherOf, eventsOn } from '../data/events.js'; import { icon, thumb, shade, rodImg } from './assets.js'; import { sfx, mute } from './audio.js'; import { save, flush, record, cloud, code, fromCode, guest, inClaude } from './save.js'; import { F, maxM, tierOf } from './fishing.js';
 export const $ = i => document.getElementById(i); const N = n => Math.round(n).toLocaleString('en-US'); export const fmtN = N, ic = n => `<i class="ic" style="background-image:url(${icon[n]})"></i>`;
 let go = {}; export let view = null; export const bind = o => { go = o; U2.bind2(o); U3.bind3(o); U4.bind4(o); }; export const isOpen = () => !$('modal').hidden;
@@ -47,10 +48,41 @@ export function clue(text,id) {
 }
 export function questView() { fillQuests(); frame('กระดานเควส', `<div class="grid" style="grid-template-columns:1fr">${S.quests.map((q, i) => { const h = q.type === 'deliver' ? Math.min(q.need, S.box.filter(b => b.id === q.fish).length) : Math.min(q.need, q.have), r = questReady(q); return `<div class="card">${q.fish && S.dex[q.fish] ? fimg(q.fish, 'width:4rem;height:3rem') : q.fish ? `<img class="fx" alt="ปลาปริศนา" src="${shade(q.fish)}" style="width:4rem;height:3rem">` : ic('quest')}<div><h3>${clue(q.text,q.fish)}</h3><p>รางวัล ${N(q.coins)} เหรียญ + ${BAITS[q.bait[0]].name} ${q.bait[1]} + ${RUBY.quest} รูบี้</p><div class="meter"><i style="width:${h / q.need * 100}%"></i></div></div><button class="btn ${r ? 'gd' : ''}" data-a="claim" data-v="${i}" ${r ? '' : 'disabled'}>${r ? (q.type === 'deliver' ? 'ส่งปลา' : 'รับรางวัล') : h + '/' + q.need}</button></div>`; }).join('')}</div><div class="sum" style="margin:.7rem 0 0"><p>ทำสำเร็จแล้ว ${S.qd} เควส</p><button class="btn b2" data-a="reroll" ${S.reroll === S.day ? 'disabled' : ''}>${S.reroll === S.day ? 'เปลี่ยนใหม่ได้พรุ่งนี้' : 'เปลี่ยนเควสที่ยังไม่เสร็จ'}</button></div>`); }
 // ---------- สมุดปลา
-let sel = 'minnow', dz = 'pond'; export const dexView = () => frame('สมุดปลา', dexBody(), `<span style="color:var(--soft)">${Object.keys(S.dex).length}/${FISH.length} ชนิด</span>`); export function dexBody() {
-  if (FISH_BY_ID[sel].zone !== dz) sel = FISH.find(f => f.zone === dz).id; const f = FISH_BY_ID[sel], d = S.dex[sel], z = ZONE[f.zone], n = Object.keys(S.dex).length, best = Object.entries(f.bait).sort((a, b) => b[1] - a[1]).filter(b => b[1] >= .5).map(b => BAITS[b[0]].name).join(', '), a = f.tier ? z.tiers[f.tier - 1].to : 0;
+// Journal only. Hunts never enter ordinary spawn or sale tables.
+const journal = [...FISH, keeper, ...legends];
+const discovered = f => f === keeper ? S.hunt === 2 : f.hunt ? S.legends.won.includes(f.id) : !!S.dex[f.id];
+export const journalCount = (list=journal) => list.filter(discovered).length;
+export const journalSize = journal.length;
+let sel = 'minnow', dz = 'pond';
+export const dexView = () => frame('สมุดปลา', dexBody(), `<span style="color:var(--soft)">${journalCount()}/${journalSize} ชนิด</span>`);
+function journalTile(q) {
+  const seen = discovered(q);
+  const active = !q.hunt && fishNow(q) && (S.zones.includes(dz) || dz === 'xmas' && xmasOpen());
+  return `<button data-a="dex" data-v="${q.id}" class="${q.id === sel ? 'on' : ''}" style="--rc:${RARITY[q.rarity].color}" aria-label="${seen ? q.name : q.hunt ? 'Mythic' : 'ยังไม่พบ'}">
+    <img class="fx" alt="" src="${seen ? thumb(q.id).src : shade(q.id)}" ${seen ? '' : 'style="filter:brightness(1.6)"'}>
+    ${q.hunt ? '<b style="position:absolute;top:0;left:5%;color:var(--rc)">✦</b>' : active ? '<u></u>' : ''}</button>`;
+}
+function huntDetail(f) {
+  const won = discovered(f);
+  return `<div class="pic"><img class="fx" alt="" src="${won ? thumb(f.id).src : shade(f.id)}"></div>
+    ${tag('mythic')}<h3>${won ? f.name : '???'}</h3>
+    <p>${f === keeper ? U2.keeperHint(S.hunt===1) : f.hint}</p>
+    <button class="btn b2" data-a="legend" data-v="${f.zone}">${won ? 'หอแห่งตำนาน' : 'ดูคำใบ้เพิ่ม'}</button>`;
+}
+export function dexBody() {
+  const list = journal.filter(q => q.zone === dz);
+  const selected = list.find(q => q.id === sel) || list[0];
+  sel = selected.id;
+  const tabs = ALLZ.map(q => {
+    const entries = journal.filter(f => f.zone === q.id);
+    return `<button data-a="dz" data-v="${q.id}" class="${q.id === dz ? 'on' : ''}">${q.name}<small>${journalCount(entries)}/${entries.length}</small></button>`;
+  }).join('');
+  return `<div class="tabs zt">${tabs}</div><div class="dex"><div class="dexg">${list.map(journalTile).join('')}</div><div class="dexd">${selected.hunt ? huntDetail(selected) : ordinaryDetail()}</div></div>`;
+}
+function ordinaryDetail() {
+  const f = FISH_BY_ID[sel], d = S.dex[sel], z = ZONE[f.zone], best = Object.entries(f.bait).sort((a, b) => b[1] - a[1]).filter(b => b[1] >= .5).map(b => BAITS[b[0]].name).join(', '), a = f.tier ? z.tiers[f.tier - 1].to : 0;
   const cond = [f.season && 'เฉพาะ' + SEASONS.find(s => s.id === f.season).name, f.weather && 'เฉพาะตอน' + WEATHER[f.weather].name, f.event && 'เฉพาะช่วง' + EV[f.event].name].filter(Boolean).join(', ');
-  return `<button class="card huntLog" data-a="huntlog"><img class="fx" src="assets/hunt-ring.png" alt="">สมุดคำใบ้ · Mythic Hunt<b>${S.legends.won.length+Number(S.hunt===2)}/6 ›</b></button><div class="tabs zt">${ALLZ.map(q => { const l = FISH.filter(f => f.zone === q.id); return `<button data-a="dz" data-v="${q.id}" class="${q.id === dz ? 'on' : ''}">${q.name}<small>${l.filter(f => S.dex[f.id]).length}/${l.length}</small></button>`; }).join('')}</div><div class="dex"><div class="dexg">${FISH.filter(q => q.zone === dz).map(q => `<button data-a="dex" data-v="${q.id}" class="${q.id === sel ? 'on' : ''}" style="--rc:${RARITY[q.rarity].color}" aria-label="${S.dex[q.id] ? q.name : 'ยังไม่พบ'}"><img class="fx" alt="" src="${S.dex[q.id] ? thumb(q.id).src : shade(q.id)}" ${S.dex[q.id] ? '' : 'style="filter:brightness(1.6)"'}>${fishNow(q) && (S.zones.includes(dz) || dz === 'xmas' && xmasOpen()) ? '<u></u>' : ''}</button>`).join('')}</div><div class="dexd"><div class="pic"><img class="fx" alt="" src="${d ? thumb(sel).src : shade(sel)}"></div>${tag(f.rarity)}${fishNow(f) ? ' <span class="tg" style="background:#a8f08a">ออกหากินอยู่ตอนนี้</span>' : ''}<h3>${d ? f.name : '???'}</h3>${d ? `<p>${f.desc}</p><dl><dt>ตกได้</dt><dd>${d.n} ตัว</dd><dt>ปกติ</dt><dd>${fmtKg(kg(sel,.62))}–${fmtKg(kg(sel,1.38))}</dd><dt>ตัวใหญ่สุด</dt><dd>${fmtKg(kg(sel, d.s))} / ${fmtCm(cm(sel, d.s))}</dd><dt>ถิ่น</dt><dd>${z.tiers[f.tier].name} ${N(a)}–${N(z.tiers[f.tier].to)} ม.</dd><dt>เวลา</dt><dd>${TIME[f.time]}</dd>${cond ? `<dt>เงื่อนไข</dt><dd>${cond}</dd>` : ''}<dt>เหยื่อ</dt><dd>${best}</dd></dl>` : `<p>เบาะแส: ${f.clue}</p><dl><dt>ถิ่น</dt><dd>${z.tiers[f.tier].name}</dd>${cond ? `<dt>เงื่อนไข</dt><dd>${cond}</dd>` : ''}</dl>`}</div></div>`;
+  return `<div class="pic"><img class="fx" alt="" src="${d ? thumb(sel).src : shade(sel)}"></div>${tag(f.rarity)}${fishNow(f) ? ' <span class="tg" style="background:#a8f08a">ออกหากินอยู่ตอนนี้</span>' : ''}<h3>${d ? f.name : '???'}</h3>${d ? `<p>${f.desc}</p><dl><dt>ตกได้</dt><dd>${d.n} ตัว</dd><dt>ปกติ</dt><dd>${fmtKg(kg(sel,.62))}–${fmtKg(kg(sel,1.38))}</dd><dt>ตัวใหญ่สุด</dt><dd>${fmtKg(kg(sel, d.s))} / ${fmtCm(cm(sel, d.s))}</dd><dt>ถิ่น</dt><dd>${z.tiers[f.tier].name} ${N(a)}–${N(z.tiers[f.tier].to)} ม.</dd><dt>เวลา</dt><dd>${TIME[f.time]}</dd>${cond ? `<dt>เงื่อนไข</dt><dd>${cond}</dd>` : ''}<dt>เหยื่อ</dt><dd>${best}</dd></dl>` : `<p>เบาะแส: ${f.clue}</p><dl><dt>ถิ่น</dt><dd>${z.tiers[f.tier].name}</dd>${cond ? `<dt>เงื่อนไข</dt><dd>${cond}</dd>` : ''}</dl>`}`;
 }
 // ---------- ร้านคันเบ็ด: เลื่อนดูทีละคัน
 let ri = -1; const RI = {}; export const rimg = i => RI[i] ||= RODS[i]?.item?prizeURL(RODS[i].item):rodImg(i); const CLS = { common: 'ทั่วไป', uncommon: 'พบไม่บ่อย', rare: 'หายาก', epic: 'มีพาสซีฟเฉพาะ', legendary: 'มีพาสซีฟเฉพาะ', mythic: 'มีพาสซีฟเฉพาะ' };
@@ -77,7 +109,7 @@ export function innView() {
 // ---------- แผนที่
 export function mapView() { frame('ออกเรือไปไหนดี', `${xmasOpen() && unlocked('map') ? `<div class="card map xm"><div class="mp" style="background-image:url(assets/xmas_water.png?v=3)"></div><div><h3>${ic('xmas')} บึงคริสต์มาส <span class="tg" style="background:#ff8a7a">อีเวนต์ถึง ${XMAS.to.split('-').reverse().join('/')}</span></h3><p>เข้าได้ทุกเลเวล ปลาแรงพอดีกับเบ็ดของคุณ ราคา ×${XMAS.mul} ของ${ZONE[latest()].name}</p><p>พบแล้ว ${FISH.filter(f => f.zone === 'xmas' && S.dex[f.id]).length}/12 · เควสซานต้า ${S.xq.d.length}/${XQ.length}</p></div><button class="btn gd" data-a="sail" data-v="xmas">ไปเลย</button></div>` : ''}<div class="grid maps">${ZONES.map((z, zi) => { const own = S.zones.includes(z.id), pass = !own && NW.zones.includes(z.id), u = own || pass, next = !u && S.zones.includes(ZONES[zi - 1].id);
  if(!u) return `<div class="card map lockedZone"><span class="padlock" aria-hidden="true"></span><div><h3>${z.name}</h3>ยังไม่ปลดล็อก</div><button class="btn gd" data-a="unlock" data-v="${z.id}" ${next && S.coins >= z.cost ? '' : 'disabled'}>${next ? `ซื้อ${z.ship} ${N(z.cost)}` : `ปลดล็อก${ZONES[zi - 1].name}ก่อน`}</button></div>`;
- const fs= FISH.filter(f => f.zone === z.id), n = fs.filter(f => S.dex[f.id]).length, ev = events(z.id), now = fs.filter(f => fishNow(f) && ['epic', 'legendary', 'mythic'].includes(f.rarity)).length; return `<div class="card map"><div class="mp" style="background-image:url(assets/${z.id}_water.png?v=3)"><span class="wx">${ic(weatherId(z.id))}${ev.filter(e => e.id !== 'festival').map(e => ic(e.icon)).join('')}</span></div><div><h3>${z.name}</h3>${z.id==='reef'&&S.gear.line===0?'<p class="up">สายป่าน 6 ม. · ซื้อสายไนลอน 90 เหรียญ ลงได้ 11 ม.</p>':''}<p>${z.desc}</p><p>พบแล้ว ${n}/${fs.length} · ลึก ${N(z.tiers.at(-1).to)} ม.${u && now ? `<br><span class="up">ตอนนี้มีปลา Epic ขึ้นไปออกหากิน ${now} ชนิด</span>` : ''}${(S.bm[z.id] || 0) >= BOSS_NEED ? '<br><span class="up" style="color:#ffb0a0">บอสรออยู่</span>' : ''}</p></div><button class="btn" data-a="sail" data-v="${z.id}">${pass ? 'ไปกับหัวห้อง' : 'ออกเรือ'}</button></div>`; }).join('')}</div>`); }
+ const fs= journal.filter(f => f.zone === z.id), n = journalCount(fs), ev = events(z.id), now = fs.filter(f => !f.hunt && fishNow(f) && ['epic', 'legendary', 'mythic'].includes(f.rarity)).length; return `<div class="card map"><div class="mp" style="background-image:url(assets/${z.id}_water.png?v=3)"><span class="wx">${ic(weatherId(z.id))}${ev.filter(e => e.id !== 'festival').map(e => ic(e.icon)).join('')}</span></div><div><h3>${z.name}</h3>${z.id==='reef'&&S.gear.line===0?'<p class="up">สายป่าน 6 ม. · ซื้อสายไนลอน 90 เหรียญ ลงได้ 11 ม.</p>':''}<p>${z.desc}</p><p>พบแล้ว ${n}/${fs.length} · ลึก ${N(z.tiers.at(-1).to)} ม.${u && now ? `<br><span class="up">ตอนนี้มีปลา Epic ขึ้นไปออกหากิน ${now} ชนิด</span>` : ''}${(S.bm[z.id] || 0) >= BOSS_NEED ? '<br><span class="up" style="color:#ffb0a0">บอสรออยู่</span>' : ''}</p></div><button class="btn" data-a="sail" data-v="${z.id}">${pass ? 'ไปกับหัวห้อง' : 'ออกเรือ'}</button></div>`; }).join('')}</div>`); }
 // ---------- ตั้งค่า + บัญชี Guest
 let conf = false;
 export function cogView() {

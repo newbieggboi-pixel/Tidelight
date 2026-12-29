@@ -38,7 +38,7 @@ export async function loadZone(id, step) {
   await run([...fs.map(f => () => loadImg('f_' + f.id, `assets/fish/${f.id}.png`)), () => loadImg(id + '_water', `assets/${id}_water.png`), () => loadImg(id + '_far', `assets/${id}_far.png`), () => loadJson(id + '_ground', `assets/${id}_ground.json`), ...(z.bed * (z.fk || 1) > 900 || z.glow ? [() => loadImg(id + '_glow', `assets/${id}_glow.png`)] : [])], step);
   if (cur) { for (const f of FISH) if (f.zone === cur) delete img['f_' + f.id]; for (const k in img) if (k.startsWith('f_b_')) delete img[k]; for (const s of ['_water', '_far', '_glow']) delete img[cur + s]; } cur = id;
 }
-const cut = (id, dark) => { const [x, y, w, h] = meta.thumbs[id], c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(img.thumbs, x, y, w, h, 0, 0, w, h); if (dark) { q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0a2730'; q.fillRect(0, 0, w, h); } return { src: c.toDataURL(), w, h }; };
+const cut = (id, dark) => { const [x, y, w, h] = meta.thumbs[id] ?? meta.fish[id].box, c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.drawImage(meta.thumbs[id] ? img.thumbs : img["f_"+id], x, y, w, h, 0, 0, w, h); if (dark) { q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0a2730'; q.fillRect(0, 0, w, h); } return { src: c.toDataURL(), w, h }; };
 export const thumb = id => thumbs[id] ||= cut(id); export const shade = id => (shades[id] ||= cut(id, true)).src;
 export const itemTile=n=>n<36 ? [img.fair_icons,n%6*48,Math.floor(n/6)*48,48,48]
   : [img.fair_rods,(n-36)%4*48,Math.floor((n-36)/4)*48,48,48];
