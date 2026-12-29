@@ -217,3 +217,11 @@ h3 .os{font-size:.8rem;line-height:1.2;padding:.02rem .45rem;vertical-align:.08r
 .cr .pk button[data-collection] img{width:4rem;height:4rem;object-fit:contain;align-self:center;image-rendering:pixelated}
 .cr .pk button[data-collection] span{line-height:1.15;white-space:normal}
 .bagRow .prizeSprite{max-width:100%}
+
+#languages{position:absolute;top:calc(.75rem + var(--st,0px));right:calc(.9rem + var(--sr,0px));display:flex;background:#002b34;border:2px solid #12757d;padding:3px;box-shadow:0 3px #00202a;z-index:1}
+#languages button{background:transparent;color:#ceefee;font-size:1rem;min-height:2.25rem;padding:0 .85rem;box-shadow:none}
+#languages button[aria-pressed=true]{background:#007a80;color:#fff3bf;box-shadow:inset 0 -3px #f7cc54}
+html:lang(en) .tabs button,html:lang(en) .bagRow{font-size:.88rem}
+html:lang(en) .pity b,html:lang(en) .prizes .loot{font-size:.76rem}
+html:lang(en) #actT{font-size:1.45rem}
+html:lang(en) #modal .card{overflow-wrap:anywhere}

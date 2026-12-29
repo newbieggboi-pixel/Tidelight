@@ -1,3 +1,5 @@
+import {installLanguage} from './locale.js';
+installLanguage();
 import {trait} from '../data/giants.js';
 import {celebrations} from '../data/fair.js';
 import * as Fair from './fair.js?v=38';

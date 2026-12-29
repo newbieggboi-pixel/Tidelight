@@ -1,3 +1,4 @@
+import {translate} from './locale.js';
 import {sprite as rewardSprite} from './winterArt.js';
 import {costume,dressed,styledWear} from './collection.js';
 import {trait,label,variants} from '../data/giants.js';
@@ -76,7 +77,7 @@ export function drawTank(cv, z, aq, bosses, exhibit=false) {
       x.save(); x.translate(Math.round(320+200*Math.sin(t*.34)),Math.round(96+9*Math.sin(t*1.6))); x.scale(dir,1);
       x.drawImage(img['f_'+exhibit],Math.floor(t*meta.fish[exhibit].swimFps)%8*160,0,160,96,-100,-60,200,120); x.restore();
     }
-    if (!exhibit && !P.length) { x.fillStyle = '#e9fff4'; x.font = '500 18px Mitr,sans-serif'; x.textAlign = 'center'; x.fillText('ตู้นี้ยังว่างอยู่', W / 2, 90); } requestAnimationFrame(step); }; requestAnimationFrame(step);
+    if (!exhibit && !P.length) { x.fillStyle = '#e9fff4'; x.font = '500 18px Mitr,sans-serif'; x.textAlign = 'center'; x.fillText(translate('ตู้นี้ยังว่างอยู่'), W / 2, 90); } requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
 export function visitView() { const o = guest, zs = ALLZ.filter(z => FISH.some(f => f.zone === z.id && o.a[f.id])); if (!zs.some(z => z.id === o.z)) o.z = zs[0]?.id || 'pond'; const fs = FISH.filter(f => f.zone === o.z && o.a[f.id]); frame('ตู้ปลาของ ' + esc(o.n), zs.length ? `<div class="tabs zt">${zs.map(q => `<button data-a="gz" data-v="${q.id}" class="${q.id === o.z ? 'on' : ''}">${q.name}<small>${FISH.filter(f => f.zone === q.id && o.a[f.id]).length}</small></button>`).join('')}</div><canvas id="tk" width="640" height="190"></canvas><div class="grid sm" style="margin-top:.6rem">${fs.map(f => `<div class="card">${fimg(f.id, 'width:3.6rem;height:2.8rem')}<div><h3>${f.name}</h3><p>${fmtKg(kg(f.id, o.a[f.id]))}</p></div></div>`).join('')}</div>` : '<p>เพื่อนยังไม่ได้เก็บปลาไว้ในตู้</p>'); if ($('tk')) drawTank($('tk'), o.z, o.a, o.b); }
 export const showVisit = (n, a, b) => { guest = { n, a, b, z: 'pond' }; open(visitView); };

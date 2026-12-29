@@ -1,6 +1,7 @@
+import {language} from './locale.js';
 // สถิติของเจ้าของเกม (โหลดเมื่อเปิดเท่านั้น): ซ้ายเลือกตัวเลข ขวาเป็นกราฟ | สิทธิ์ตรวจที่เซิร์ฟเวอร์ tl_stats คืน null ถ้าไม่ใช่แอดมิน
 import { frame, open, $, view as cur } from './ui.js'; import { cloud, rpc } from './save.js';
-const N = n => Math.round(n).toLocaleString('en-US'), sum = a => a.reduce((x, y) => x + y, 0), dt = (s, o = { day: 'numeric', month: 'short' }) => new Date(s + 'T00:00:00Z').toLocaleDateString('th-TH', { ...o, timeZone: 'UTC' }), clock = t => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
+const N = n => Math.round(n).toLocaleString('en-US'), sum = a => a.reduce((x, y) => x + y, 0), dt = (s, o = { day: 'numeric', month: 'short' }) => new Date(s + 'T00:00:00Z').toLocaleDateString(language()==='en'?'en-GB':'th-TH', { ...o, timeZone: 'UTC' }), clock = t => new Date(t).toLocaleTimeString(language()==='en'?'en-GB':'th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
 const mins = s => s < 60 ? N(s) + ' วิ' : s < 5970 ? N(s / 60) + ' นาที' : (s / 3600).toFixed(1) + ' ชม.', pct = x => (x * 100).toFixed(x > 0 && x < .1 ? 1 : 0) + '%', add = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
 let D = null, days = 30, m = 'dau', seq = 0, err = '', table = false, tick = 0, iv = 0;
 const M = {
