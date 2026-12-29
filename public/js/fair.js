@@ -1,3 +1,4 @@
+import {winterOdds} from './winterOdds.js';
 import {prizeURL,sprite} from './winterArt.js';
 import {sfx} from './audio.js';
 import {limited} from '../data/giants.js';
@@ -162,6 +163,7 @@ function online(){
 function equip(id){return btn(data.worn.includes(id)?'ถอด':'ใช้เลย','equip',id)}
 function boutique(){
  const prices=data.winterPrices;
+ const odds=winterOdds(data);
  const count=prizeNames.filter((_,i)=>data.owned.includes(i+1)).length;
  const left=8-count, cost=prices?.[count];
  const tiles=prizeNames.map((n,i)=>{
@@ -171,24 +173,27 @@ function boutique(){
    ${got?'<em>✓ '+(data.worn.includes(id)?'ใช้อยู่':'ได้แล้ว')+'</em>':''}</button>`;
  }).join('');
  const spin=btn(!left?'ครบทั้ง 8 ชิ้นแล้ว':!cost?'รอข้อมูลราคา':
-   `<b>สุ่มรอบที่ ${count+1}</b><span>${candy} ${cost} แคนดี้</span>`,'winter8',count+1,!cost||data.candy<cost);
- const status=left?`โอกาสชิ้นละ ${Number((100/left).toFixed(2))}%`:'สะสมครบแล้ว';
- const info=selected? `<div class="itemCard">${[1,2,3].includes(selected)?'<canvas id="tryOn" aria-label="ชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"></canvas>':''}${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'ยังไม่ได้รับ'}</div>`:
+   `<b>สุ่มรอบที่ ${count+1}</b><span>${candy} ${cost} แคนดี้</span>`,'winter8',count+1,!odds||!cost||data.candy<cost);
+ const rods=odds&&[8,6].filter(id=>!data.owned.includes(id)).map(id=>(id===8?'คริสต์มาส ':'แสงเหนือ ')+odds[id-1]);
+ const status=!left?'สะสมครบแล้ว':!odds?'รอข้อมูล':rods.length?rods.join(' · '):'ชิ้นละ '+odds.find(o=>o.endsWith('%'));
+ const info=selected? `<div class="itemCard">${[1,2,3].includes(selected)?'<canvas id="tryOn" aria-label="ชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"></canvas>':''}${prizeIcon(selected)}<h3>${goods[selected-1]||'เลื่อนซานต้า'}</h3><p>${limited[selected]?'LIMITED · '+limited[selected]:'ของสะสม • ไม่มีโบนัสพลัง'}</p>${data.owned.includes(selected)?equip(selected):'โอกาสรอบนี้ '+(odds?.[selected-1]||'รอข้อมูล')}</div>`:
  reveal?`${flake}<h3>✦ ของขวัญที่ได้รับ ✦</h3><div class="results">${reveal.map((r,i)=>`<button data-f="item" data-v="${r.id}" style="--delay:${i*55}ms">${prizeIcon(r.id)}${prizeNames[r.id-1]}${limited[r.id]?'<b>LIMITED</b>':''}</button>`).join('')}</div>`:'';
  return `<div class="drawDeck"><div class="winHero nightPier">${flake}<h2>กาชาคริสต์มาส</h2><b>LIMITED · เบ็ดคริสมาส</b><button class="featuredPole" data-f="item" data-v="8" aria-label="เบ็ดคริสมาส"><canvas id="poleArt"></canvas></button>
  <button class="featuredBoat" data-f="item" data-v="5" aria-label="เรืออำพัน"><img alt="" src="${prizeURL(5)}"></button>
  <button class="model" data-f="item" data-v="1" aria-label="ดูชุดกัปตันคริสต์มาส ผมม่วง และหมวกซานต้าหิมะ"><canvas id="captain"></canvas></button>
  ${data.recent?.length?btn('ผลล่าสุด','recent'):''}</div><div class="prizes">${tiles}</div></div>
  <div class="drawFooter">${spin}
- <button data-f="rules" class="pity"><b>สะสม ${count}/8 · ไม่ซ้ำ · ${status} ⓘ</b>
+ <button data-f="rules" class="pity"><b>สะสม ${count}/8 · ${status} ⓘ</b>
  <div>${(prices||[]).map((p,i)=>`<i class="${i<count?'paid':i===count?'next':''}">${i<count?'✓':p}</i>`).join('')}</div>
  ${cost>data.candy?'ขาดอีก '+(cost-data.candy)+' แคนดี้':'แคนดี้ที่ใช้แต่ละรอบ'}</button></div>
  ${info?`<div class="winOverlay">${info}${btn('กลับหน้ากาชา','dismiss')}</div>`:''}`;
 }
 function rules(){
+ const odds=winterOdds(data);
  U.open(()=>U.frame('รายละเอียดกาชา',`<div class="fair"><p>ตกปลาสำเร็จทุกจุด ทุกชนิด มีโอกาส 20% ได้ 1–3 แคนดี้</p>
- <p>เบ็ด Limited เสริมคันที่ใช้อยู่ได้ครั้งละ 1 ชิ้น · โบนัสใช้กับการตกปกติและบอส</p>
- <p>สุ่มครั้งละ 1 ชิ้นจากช่องที่ยังไม่มี ทุกช่องที่เหลือมีโอกาสเท่ากัน ของเดิมนับด้วย เมื่อครบ 8 ชิ้นจะปิดการสุ่ม</p>
+ <p>สุ่มไม่ซ้ำ · ของที่ได้แล้วจะออกจากตู้ โอกาสของทุกชิ้นที่เหลือเพิ่มตามสัดส่วน เมื่อเหลือชิ้นสุดท้ายจะได้แน่นอน</p>
+ <h3>โอกาสรอบนี้</h3>
+ <div class="grid g2">${prizeNames.map((n,i)=>`<div>${n} · <b>${odds?.[i]||'รอข้อมูล'}</b></div>`).join('')}</div>
  <p>ราคาแต่ละรอบ · ${data.winterPrices?.join(' / ')||'รอข้อมูล'} แคนดี้</p>
  <div class="shops">${btn('กลับหน้ากาชา','page',4)}${data.owned.includes(9)?btn('หมวกแชมป์','item',9):''}</div></div>`))
 }
@@ -322,7 +327,7 @@ async function action(k,v){
  }
  try{
   if(!await SV.push()||!safe()||code!==SV.cloud.code)return U.toast('รอซิงก์เซฟแล้วลองอีกครั้ง');
-  const r=await rpc(k,seq,+v);
+  const r=await rpc(k==='winter8'?'winter_weighted':k,seq,+v);
   if(code!==SV.cloud.code||SV.clash)return;
   if(!r||r.error){U.toast('ตรวจสอบรายการอีกครั้ง');if(document.querySelector('.fair'))return visit(page);if(k==='equip') {busy=false;return refreshItems()}return}
   adopt(r);

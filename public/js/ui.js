@@ -1,5 +1,5 @@
 import {prizeURL} from './winterArt.js';
-import {festivalSnapshot,unequipItems} from './fair.js?v=36';
+import {festivalSnapshot,unequipItems} from './fair.js?v=38';
 import {DECO_BY} from '../data/deco.js';
 import {trait,label,giant,variants,capacity,affinity} from '../data/giants.js';
 import {costume} from './collection.js';

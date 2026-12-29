@@ -1,6 +1,6 @@
 import { S,kg,fmtKg,activeRod,rodPower } from './state.js';
 import * as U from './ui.js';
-import { prizeIcon,festivalSnapshot,refreshItems } from './fair.js?v=36';
+import { prizeIcon,festivalSnapshot,refreshItems } from './fair.js?v=38';
 import { goods } from '../data/fair.js';
 import { limited,label } from '../data/giants.js';
 import { BAITS,GEAR } from '../data/gear.js';

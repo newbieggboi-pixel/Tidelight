@@ -10,7 +10,7 @@ code,login=seed(uid)
 user=f"(select player from game.creds where uname='{uid}')"
 def fair(k='read',n=-1,i=0):return rpc('fair',code=code,action=k,seq=n,item=i)
 assert fair()['seconds']==0 and fair('online',0,180)['error']=='locked'
-assert fair('winter8',0,1)['error']=='funds'
+assert fair('winter_weighted',0,1)['error']=='funds'
 sql(f"insert into game.play_day(day,player,login,secs) values(current_date,{user},true,0); do $$begin for i in 1..360 loop update game.play_day set secs=secs+30 where player={user};end loop;end$$")
 assert fair()['seconds']==10800
 assert sum(x.get('seq')==1 for x in parallel(lambda:fair('online',0,15)))==1
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
  state=fair()
  assert p.locator('.results button').count()==1 and state['recent']==state['owned']
  assert state['candy']==22-len(set(state['recent'])) and state['ruby']==102
- assert fair('winter8',5,1)['error']=='stale'
+ assert fair('winter_weighted',5,1)['error']=='stale'
  p.tap('[data-f=dismiss]');nav(5);shot('online')
  p.tap('[data-f=online][data-v="180"]');p.wait_for_selector('[data-f=equip]')
  assert fair()['worn'][4]==10
@@ -123,12 +123,12 @@ with sync_playwright() as pw:
  print('PASS skip and reduced motion')
  for i,cost in enumerate([12,15,20,20],5):
   before=fair()
-  assert fair('winter8',before['seq'],1)['error']=='stale'
-  assert sum(x.get('seq')==before['seq']+1 for x in parallel(lambda:fair('winter8',before['seq'],i)))==1
+  assert fair('winter_weighted',before['seq'],1)['error']=='stale'
+  assert sum(x.get('seq')==before['seq']+1 for x in parallel(lambda:fair('winter_weighted',before['seq'],i)))==1
   after=fair()
   assert before['candy']-after['candy']==cost and after['prize'] not in before['owned']
  assert sorted(after['owned'])==list(range(1,9))+[10] and after['candy']==0
- assert fair('winter8',after['seq'],9)['error']=='complete'
+ assert fair('winter_weighted',after['seq'],9)['error']=='complete'
  for old in ['christmas','christmas10']:assert fair(old,after['seq']) is None
  assert fair()['seq']==after['seq']
  nav(5);nav(4);p.wait_for_selector('[data-f=winter8]:disabled')

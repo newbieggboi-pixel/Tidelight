@@ -1,4 +1,4 @@
-import {festivalSnapshot} from './fair.js?v=36';
+import {festivalSnapshot} from './fair.js?v=38';
 import {S,level,kg,fmtKg,tank,unlocked} from './state.js';
 import {ALLZ} from '../data/zones.js';
 import {BOSS_OF} from '../data/bosses.js';
